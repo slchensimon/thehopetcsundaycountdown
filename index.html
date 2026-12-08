@@ -1,0 +1,4953 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Hope｜Sunday Service Countdown</title>
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & RESET — FOH / Broadcast Dark Console Aesthetic
+       ===================================================================== */
+    :root {
+      --bg-base: #070b14;
+      --bg-surface: #0f172a;
+      --bg-card: #141e33;
+      --bg-elevated: #1e293b;
+      --bg-hover: #28364d;
+      --border: #263449;
+      --border-strong: #3b4d68;
+
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --emerald-bg: rgba(16, 185, 129, 0.14);
+      --emerald-border: rgba(16, 185, 129, 0.48);
+
+      --amber: #f59e0b;
+      --amber-bright: #fbbf24;
+      --amber-bg: rgba(245, 158, 11, 0.16);
+      --amber-border: rgba(245, 158, 11, 0.55);
+
+      --rose: #f43f5e;
+      --rose-bright: #fb7185;
+      --rose-bg: rgba(244, 63, 94, 0.18);
+      --rose-border: rgba(244, 63, 94, 0.6);
+
+      --sky: #38bdf8;
+      --sky-bg: rgba(56, 189, 248, 0.14);
+      --sky-border: rgba(56, 189, 248, 0.45);
+
+      --violet: #a855f7;
+      --violet-bg: rgba(168, 85, 247, 0.15);
+      --violet-border: rgba(168, 85, 247, 0.45);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .tabular {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    input, select, textarea {
+      font-family: inherit;
+      color: var(--text-primary);
+      background-color: var(--bg-base);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--sky);
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-base); }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    /* =====================================================================
+       APP SHELL, HEADER & TAIWAN STANDARD CLOCK (UTC+8)
+       ===================================================================== */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .top-header {
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 14px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .brand-sep {
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .active-session-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      width: fit-content;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .status-dot.running { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+    .status-dot.paused { background: var(--amber); }
+    .status-dot.finished { background: var(--sky); }
+    .status-dot.archived { background: var(--violet); }
+
+    .tw-clock-box {
+      background: var(--bg-base);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 6px 22px;
+      text-align: center;
+      min-width: 248px;
+    }
+
+    .tw-clock-kicker {
+      font-size: 0.66rem;
+      letter-spacing: 0.12em;
+      color: var(--sky);
+      font-weight: 700;
+    }
+
+    .tw-clock-time {
+      font-size: 1.72rem;
+      font-weight: 800;
+      line-height: 1.15;
+      color: var(--text-primary);
+      letter-spacing: 0.04em;
+    }
+
+    .tw-clock-date {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .header-right {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .header-nav-pills {
+      display: inline-flex;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .nav-tab {
+      padding: 6px 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      border-radius: 6px;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .nav-tab.active {
+      color: var(--text-primary);
+      background: var(--bg-elevated);
+      box-shadow: inset 0 0 0 1px var(--emerald-border);
+    }
+
+    .unsaved-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--amber);
+      display: none;
+    }
+    .unsaved-dot.show { display: inline-block; }
+
+    /* =====================================================================
+       PERSISTENT MULTI-SESSION SWITCHER BAR
+       ===================================================================== */
+    .session-switcher-wrap {
+      background: #0c1324;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      position: relative;
+      z-index: 25;
+    }
+
+    .session-switcher-inner {
+      max-width: 1560px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .session-pills-container {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      flex: 1;
+    }
+
+    .session-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 10px 7px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .session-pill:hover {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border-color: var(--text-muted);
+    }
+
+    .session-pill.active {
+      background: #172740;
+      border-color: var(--emerald);
+      color: var(--text-primary);
+      box-shadow: 0 0 0 1px var(--emerald-border), 0 4px 14px rgba(16, 185, 129, 0.16);
+    }
+
+    .session-pill-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .session-pill-name {
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .session-pill-time {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .session-pill.active .session-pill-time {
+      color: var(--text-secondary);
+    }
+
+    .session-pill-live-timer {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--emerald-bright);
+    }
+
+    .session-pill-tools {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: 2px;
+      padding-left: 8px;
+      border-left: 1px solid var(--border);
+    }
+
+    .icon-mini-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .icon-mini-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .icon-mini-btn.danger:hover {
+      background: var(--rose-bg);
+      color: var(--rose-bright);
+    }
+
+    /* =====================================================================
+       BUTTONS & BADGES
+       ===================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+      font-weight: 700;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: var(--text-muted);
+    }
+
+    .btn-sm { padding: 6px 11px; font-size: 0.8rem; }
+    .btn-lg { padding: 13px 18px; font-size: 0.98rem; border-radius: var(--radius-md); }
+
+    .btn-emerald { background: var(--emerald); border-color: var(--emerald); color: #042416; }
+    .btn-emerald:hover:not(:disabled) { background: var(--emerald-bright); border-color: var(--emerald-bright); }
+
+    .btn-amber { background: var(--amber); border-color: var(--amber); color: #3b1903; }
+    .btn-amber:hover:not(:disabled) { background: var(--amber-bright); border-color: var(--amber-bright); }
+
+    .btn-rose { background: var(--rose); border-color: var(--rose); color: #fff; }
+    .btn-rose:hover:not(:disabled) { background: var(--rose-bright); border-color: var(--rose-bright); }
+
+    .btn-sky { background: #0284c7; border-color: #0284c7; color: #fff; }
+    .btn-sky:hover:not(:disabled) { background: #0ea5e9; border-color: #0ea5e9; }
+
+    .btn-outline-emerald { background: var(--emerald-bg); border-color: var(--emerald-border); color: var(--emerald-bright); }
+    .btn-outline-emerald:hover:not(:disabled) { background: rgba(16, 185, 129, 0.25); }
+
+    .btn-outline-amber { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber-bright); }
+    .btn-outline-amber:hover:not(:disabled) { background: rgba(245, 158, 11, 0.25); }
+
+    .btn-outline-rose { background: var(--rose-bg); border-color: var(--rose-border); color: var(--rose-bright); }
+    .btn-outline-rose:hover:not(:disabled) { background: rgba(244, 63, 94, 0.28); }
+
+    .btn-outline-sky { background: var(--sky-bg); border-color: var(--sky-border); color: var(--sky); }
+    .btn-outline-sky:hover:not(:disabled) { background: rgba(56, 189, 248, 0.24); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .badge-ready { background: var(--bg-elevated); color: var(--text-secondary); border: 1px solid var(--border-strong); }
+    .badge-running { background: var(--emerald-bg); color: var(--emerald-bright); border: 1px solid var(--emerald-border); }
+    .badge-paused { background: var(--amber-bg); color: var(--amber-bright); border: 1px solid var(--amber-border); }
+    .badge-finished { background: var(--sky-bg); color: var(--sky); border: 1px solid var(--sky-border); }
+    .badge-archived { background: var(--violet-bg); color: #d8b4fe; border: 1px solid var(--violet-border); }
+    .badge-rose { background: var(--rose-bg); color: var(--rose-bright); border: 1px solid var(--rose-border); }
+
+    /* =====================================================================
+       MAIN CONTENT & CARDS
+       ===================================================================== */
+    .main-content {
+      flex: 1;
+      padding: 18px 20px 40px;
+      max-width: 1560px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 0.84rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    /* =====================================================================
+       LIVE CONSOLE LAYOUT
+       ===================================================================== */
+    .live-grid {
+      display: grid;
+      grid-template-columns: 1.42fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .live-left, .live-right {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .archived-banner {
+      background: var(--violet-bg);
+      border: 1px solid var(--violet-border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .archived-banner.show { display: flex; }
+
+    /* Hero Countdown Card */
+    .countdown-hero {
+      background: linear-gradient(180deg, #17243b 0%, #0f172a 100%);
+      border: 2px solid var(--border-strong);
+      border-radius: var(--radius-xl);
+      padding: 24px 28px;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+
+    .countdown-hero.alert-amber {
+      border-color: var(--amber);
+      box-shadow: 0 0 36px rgba(245, 158, 11, 0.24);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.16) 0%, #0f172a 100%);
+    }
+
+    .countdown-hero.alert-rose {
+      border-color: var(--rose);
+      box-shadow: 0 0 42px rgba(244, 63, 94, 0.36);
+      background: linear-gradient(180deg, rgba(244, 63, 94, 0.22) 0%, #160d18 100%);
+      animation: pulseRose 1.1s infinite ease-in-out;
+    }
+
+    .countdown-hero.stage-flash {
+      animation: stageSwitchFlash 1s ease;
+    }
+
+    @keyframes pulseRose {
+      0%, 100% { box-shadow: 0 0 26px rgba(244, 63, 94, 0.24); }
+      50% { box-shadow: 0 0 52px rgba(244, 63, 94, 0.56); }
+    }
+
+    @keyframes stageSwitchFlash {
+      0% { border-color: var(--sky); box-shadow: 0 0 48px rgba(56, 189, 248, 0.6); }
+      100% { border-color: var(--border-strong); box-shadow: none; }
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .stage-kicker {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    .current-stage-name {
+      font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.2;
+      margin-top: 2px;
+    }
+
+    .countdown-digits {
+      font-size: clamp(4.6rem, 10vw, 7.8rem);
+      font-weight: 800;
+      line-height: 1.02;
+      letter-spacing: -0.02em;
+      text-align: center;
+      margin: 14px 0 18px;
+      color: var(--text-primary);
+    }
+
+    .countdown-hero.alert-amber .countdown-digits { color: var(--amber-bright); }
+    .countdown-hero.alert-rose .countdown-digits { color: var(--rose-bright); }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--bg-base);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--emerald);
+      width: 0%;
+      transition: width 0.2s linear, background-color 0.25s ease;
+    }
+
+    .countdown-hero.alert-amber .progress-fill { background: var(--amber); }
+    .countdown-hero.alert-rose .progress-fill { background: var(--rose); }
+
+    .stage-progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hero-ratio-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hero-ratio-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 11px;
+      border-radius: 999px;
+      background: var(--sky-bg);
+      border: 1px solid var(--sky-border);
+      color: var(--text-primary);
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .hero-ratio-pill .ratio-elapsed {
+      color: var(--sky);
+    }
+
+    .hero-ratio-pill .ratio-elapsed.is-overtime {
+      color: var(--rose-bright);
+    }
+
+    .hero-ratio-pill.is-overtime {
+      background: var(--rose-bg);
+      border-color: var(--rose-border);
+    }
+
+    .hero-ratio-pill .ratio-sep {
+      color: var(--text-muted);
+      margin: 0 4px;
+      font-weight: 600;
+    }
+
+    .hero-ratio-pill .ratio-total {
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
+
+    .next-stage-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .mini-stat-box {
+      background: rgba(7, 11, 20, 0.58);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .mini-stat-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .mini-stat-value {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-top: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    /* Projection Mode Quick Control Strip */
+    .projection-quick-bar {
+      display: none;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 12px 18px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Playback & Time Adjustment Controls */
+    .primary-controls {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 1fr;
+      gap: 10px;
+    }
+
+    .secondary-controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .quick-adj-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .custom-adj-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .adj-box {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .adj-box label {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
+
+    .adj-input-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .adj-input-group input {
+      width: 82px;
+      text-align: center;
+      padding: 6px 8px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+    }
+
+    /* Whole-Service Metrics */
+    .service-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .metric-cell {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+    }
+
+    .metric-cell .label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .metric-cell .val {
+      font-size: 1.06rem;
+      font-weight: 800;
+      margin-top: 3px;
+      color: var(--text-primary);
+    }
+
+    .inline-time-input {
+      padding: 2px 6px;
+      font-size: 0.96rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      width: 100%;
+      color: var(--text-primary);
+      margin-top: 1px;
+    }
+    .inline-time-input:hover, .inline-time-input:focus {
+      background: var(--bg-surface);
+      border-color: var(--border-strong);
+    }
+
+    /* Timeline List */
+    .timeline-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 540px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .timeline-item {
+      display: grid;
+      grid-template-columns: 32px 1fr auto;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .timeline-item:hover {
+      border-color: var(--sky-border);
+      background: var(--bg-elevated);
+    }
+
+    .timeline-item.is-done {
+      opacity: 0.74;
+    }
+
+    .timeline-item.is-current {
+      background: var(--emerald-bg);
+      border-color: var(--emerald);
+      box-shadow: inset 3px 0 0 var(--emerald);
+      opacity: 1;
+    }
+
+    .timeline-idx {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-align: center;
+    }
+    .timeline-item.is-current .timeline-idx { color: var(--emerald-bright); }
+
+    .timeline-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+    }
+
+    .timeline-window {
+      font-size: 0.77rem;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .timeline-right {
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .timeline-ratio-line {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .timeline-ratio {
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: var(--text-secondary);
+    }
+
+    .timeline-elapsed-val {
+      color: var(--sky);
+    }
+
+    .timeline-item.is-current .timeline-elapsed-val {
+      color: var(--emerald-bright);
+    }
+
+    .timeline-elapsed-val.is-overtime {
+      color: var(--rose-bright);
+    }
+
+    .timeline-ratio-sep {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .timeline-duration-val {
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
+
+    .timeline-overtime-tag {
+      display: none;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--rose-bg);
+      color: var(--rose-bright);
+      border: 1px solid var(--rose-border);
+    }
+    .timeline-overtime-tag.show { display: inline-flex; align-items: center; }
+
+    .timeline-rem-sub {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    /* =====================================================================
+       BIG STAGE PROJECTION MODE (大字投影模式)
+       ===================================================================== */
+    body.projection-mode .header-nav-pills,
+    body.projection-mode #btnOpenSettings,
+    body.projection-mode .session-switcher-wrap,
+    body.projection-mode .live-right,
+    body.projection-mode .controls-card,
+    body.projection-mode .adj-card,
+    body.projection-mode .archived-banner {
+      display: none !important;
+    }
+
+    body.projection-mode .projection-quick-bar {
+      display: flex;
+    }
+
+    body.projection-mode .main-content {
+      max-width: 100%;
+      padding: 18px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: calc(100vh - 86px);
+    }
+
+    body.projection-mode .live-grid {
+      grid-template-columns: 1fr;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    body.projection-mode .countdown-hero {
+      padding: 42px 52px;
+    }
+
+    body.projection-mode .current-stage-name {
+      font-size: clamp(2.6rem, 5.2vw, 4.4rem);
+    }
+
+    body.projection-mode .countdown-digits {
+      font-size: clamp(7.5rem, 19vw, 15.5rem);
+      margin: 22px 0 28px;
+    }
+
+    body.projection-mode .hero-ratio-pill {
+      font-size: 1.22rem;
+      padding: 5px 15px;
+    }
+
+    body.projection-mode .mini-stat-value {
+      font-size: 1.65rem;
+    }
+
+    /* =====================================================================
+       FLOW & CUSTOM TEMPLATES MANAGER (Two-Pane Architecture)
+       ===================================================================== */
+    .flow-layout {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .flow-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .flow-nav-item {
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .flow-nav-item:hover {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+    }
+
+    .flow-nav-item.active {
+      background: var(--sky-bg);
+      border-color: var(--sky);
+    }
+
+    .flow-nav-item.active-session {
+      background: var(--emerald-bg);
+      border-color: var(--emerald);
+    }
+
+    .flow-nav-title {
+      font-weight: 800;
+      font-size: 0.94rem;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+
+    .flow-nav-meta {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .template-list-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 460px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .editor-header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .template-name-edit-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .template-name-input {
+      font-size: 1.06rem;
+      font-weight: 800;
+      padding: 7px 12px;
+      min-width: 240px;
+      max-width: 380px;
+    }
+
+    .session-quick-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .stage-editor-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 14px;
+    }
+
+    .stage-editor-table th {
+      text-align: left;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stage-editor-table td {
+      padding: 8px;
+      border-bottom: 1px solid rgba(40, 53, 72, 0.55);
+      vertical-align: middle;
+    }
+
+    .stage-editor-table input[type="text"] { width: 100%; }
+    .stage-editor-table input[type="number"] { width: 74px; text-align: center; font-family: var(--font-mono); font-weight: 700; }
+
+    .template-actions-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .mode-switch-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .mode-switch-btn {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-base);
+      color: var(--text-secondary);
+      font-weight: 700;
+      font-size: 0.86rem;
+      text-align: center;
+    }
+
+    .mode-switch-btn.active {
+      background: var(--sky-bg);
+      border-color: var(--sky);
+      color: var(--text-primary);
+    }
+
+    /* =====================================================================
+       HISTORY & BACKUP
+       ===================================================================== */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+    }
+
+    .stat-card .label { font-size: 0.8rem; color: var(--text-secondary); font-weight: 700; }
+    .stat-card .num { font-size: 2rem; font-weight: 800; margin-top: 4px; }
+
+    .filter-bar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .filter-group label {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-row {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      flex-wrap: wrap;
+    }
+
+    .history-row:hover {
+      border-color: var(--sky);
+      background: var(--bg-elevated);
+    }
+
+    .backup-strip {
+      margin-top: 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    /* =====================================================================
+       MODALS & TOASTS (100% Custom — Zero native alert/confirm/prompt)
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 15, 0.82);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 120;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px 24px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-box.modal-lg { max-width: 900px; }
+
+    .modal-title {
+      font-size: 1.14rem;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .modal-body {
+      color: var(--text-secondary);
+      font-size: 0.92rem;
+      margin-bottom: 18px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .detail-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      margin: 10px 0 14px;
+    }
+
+    .detail-table th, .detail-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .detail-table th {
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+    }
+
+    .shortcut-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .shortcut-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 12px;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+    }
+
+    kbd {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 200;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--emerald);
+      color: var(--text-primary);
+      padding: 11px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      animation: toastIn 0.2s ease;
+    }
+    .toast.warn { border-left-color: var(--amber); }
+    .toast.error { border-left-color: var(--rose); }
+
+    @keyframes toastIn {
+      from { transform: translateY(10px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    /* =====================================================================
+       RESPONSIVE BREAKPOINTS (Mac Chrome 1280px–1920px & Tablet/Mobile)
+       ===================================================================== */
+    @media (max-width: 1160px) {
+      .top-header {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+      .brand-block { align-items: center; }
+      .header-right { justify-content: center; }
+      .live-grid { grid-template-columns: 1fr; }
+      .flow-layout { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 680px) {
+      .quick-adj-grid { grid-template-columns: repeat(3, 1fr); }
+      .custom-adj-row { grid-template-columns: 1fr; }
+      .service-metrics-grid { grid-template-columns: repeat(2, 1fr); }
+      .next-stage-row { grid-template-columns: 1fr; }
+      .stats-row { grid-template-columns: 1fr; }
+      .primary-controls { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== HEADER & TAIWAN STANDARD CLOCK (UTC+8) ==================== -->
+    <header class="top-header">
+      <div class="brand-block">
+        <div class="brand-title">
+          <span>THE HOPE</span>
+          <span class="brand-sep">｜</span>
+          <span>SUNDAY SERVICE</span>
+        </div>
+        <div class="active-session-indicator">
+          <span id="headerStatusDot" class="status-dot"></span>
+          <span id="headerSessionText">9:30 主日 · 尚未開始</span>
+        </div>
+      </div>
+
+      <!-- Independent Asia/Taipei Clock (UTC+8) -->
+      <div class="tw-clock-box">
+        <div class="tw-clock-kicker">中原標準時間 · UTC+8</div>
+        <div id="twClockTime" class="tw-clock-time tabular">--:--:--</div>
+        <div id="twClockDate" class="tw-clock-date">載入中...</div>
+      </div>
+
+      <!-- Right Navigation & Mode Controls -->
+      <div class="header-right">
+        <nav class="header-nav-pills" aria-label="主導覽">
+          <button type="button" class="nav-tab active" data-tab="live">控制台</button>
+          <button type="button" class="nav-tab" data-tab="templates">
+            流程與範本
+            <span id="unsavedNavDot" class="unsaved-dot" title="有尚未儲存的修改"></span>
+          </button>
+          <button type="button" class="nav-tab" data-tab="history">歷史紀錄</button>
+        </nav>
+        <button type="button" id="btnToggleProjection" class="btn btn-sm btn-outline-sky" title="切換大字投影模式 (快捷鍵 P)">大字投影模式</button>
+        <button type="button" id="btnFullscreen" class="btn btn-sm" title="切換全螢幕 (快捷鍵 F)">全螢幕</button>
+        <button type="button" id="btnOpenSettings" class="btn btn-sm" title="視覺提醒門檻、備份與快捷鍵">設定</button>
+      </div>
+    </header>
+
+    <!-- ==================== PERSISTENT MULTI-SESSION SWITCHER ==================== -->
+    <div id="sessionSwitcherWrap" class="session-switcher-wrap">
+      <div class="session-switcher-inner">
+        <!-- Event delegation listens on #sessionTabsContainer; never destroyed during 200ms tick -->
+        <div id="sessionTabsContainer" class="session-pills-container"></div>
+        <button type="button" id="btnAddSession" class="btn btn-sm btn-outline-emerald">+ 新增場次</button>
+      </div>
+    </div>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="main-content">
+
+      <!-- ==================== TAB 1: LIVE CONSOLE ==================== -->
+      <section id="tab-live" class="view-section active">
+        <div class="live-grid">
+          <!-- Left Column: Hero Countdown + Controls + Flexible Adjustments -->
+          <div class="live-left">
+            <!-- Archived Session Lock Banner -->
+            <div id="archivedBanner" class="archived-banner">
+              <div>
+                <div style="font-weight:800; color:#e9d5ff;">本場次已封存鎖定</div>
+                <div style="font-size:0.84rem; color:#d8b4fe;">紀錄已永久保存至「歷史紀錄」。可點選「重設本場」開啟全新一輪，不會覆蓋過往紀錄。</div>
+              </div>
+              <button type="button" id="btnReopenSession" class="btn btn-emerald">重設本場（開啟新一輪）</button>
+            </div>
+
+            <!-- Main Countdown Hero -->
+            <div id="countdownHero" class="countdown-hero">
+              <div class="hero-top">
+                <div>
+                  <div class="stage-kicker">CURRENT STAGE · 目前環節</div>
+                  <div id="currentStageName" class="current-stage-name">--</div>
+                </div>
+                <span id="liveStatusBadge" class="badge badge-ready">尚未開始</span>
+              </div>
+
+              <div id="countdownDigits" class="countdown-digits tabular">00:00</div>
+
+              <div class="progress-track">
+                <div id="stageProgressFill" class="progress-fill"></div>
+              </div>
+              <div class="stage-progress-meta">
+                <div class="hero-ratio-wrap">
+                  <span id="currentStageRatioPill" class="hero-ratio-pill tabular">
+                    <span id="heroElapsedPart" class="ratio-elapsed">00:00</span>
+                    <span class="ratio-sep">/</span>
+                    <span id="heroDurationPart" class="ratio-total">00:00</span>
+                  </span>
+                  <span id="currentStageOvertimeBadge" class="badge badge-rose tabular" style="display:none;">+00:00</span>
+                  <span id="stageProgressText" class="tabular">已進行 0%</span>
+                </div>
+                <span id="stageIndexText" class="tabular">階段 1 / 8</span>
+              </div>
+
+              <div class="next-stage-row">
+                <div class="mini-stat-box">
+                  <div class="mini-stat-label">下一階段 · NEXT STAGE</div>
+                  <div class="mini-stat-value">
+                    <span id="nextStageName">--</span>
+                    <span id="nextStageDur" class="tabular" style="color:var(--text-secondary); font-size:0.95rem;">--:--</span>
+                  </div>
+                </div>
+                <div class="mini-stat-box">
+                  <div class="mini-stat-label">距離結束 · REMAINING</div>
+                  <div class="mini-stat-value">
+                    <span id="serviceRemainingText" class="tabular">00:00</span>
+                    <span id="projectedEndBadge" class="tabular" style="color:var(--emerald-bright); font-size:0.92rem;">預計 --:--</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Big Stage Projection Mode Quick Control Bar -->
+            <div id="projectionQuickBar" class="projection-quick-bar">
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <button type="button" id="projBtnPrev" class="btn btn-sm">← 上一階段</button>
+                <button type="button" id="projBtnStartPause" class="btn btn-emerald">▶ 開始</button>
+                <button type="button" id="projBtnNext" class="btn btn-sm">下一階段 →</button>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <button type="button" class="btn btn-sm" data-adj="-10">-10 秒</button>
+                <button type="button" class="btn btn-sm" data-adj="10">+10 秒</button>
+                <button type="button" id="projBtnExit" class="btn btn-sm btn-outline-sky">離開投影</button>
+              </div>
+            </div>
+
+            <!-- Primary & Secondary Controls -->
+            <div class="card controls-card">
+              <div class="primary-controls">
+                <button type="button" id="btnPrevStage" class="btn btn-lg">← 上一階段</button>
+                <button type="button" id="btnStartPause" class="btn btn-lg btn-emerald">▶ 開始</button>
+                <button type="button" id="btnNextStage" class="btn btn-lg">下一階段 →</button>
+              </div>
+              <div class="secondary-controls">
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" id="btnRestartStage" class="btn btn-sm">重設此環節</button>
+                  <button type="button" id="btnResetSession" class="btn btn-sm btn-outline-amber">重設本場</button>
+                </div>
+                <button type="button" id="btnEndSession" class="btn btn-sm btn-rose">結束本場並封存</button>
+              </div>
+            </div>
+
+            <!-- Flexible Time Adjustment Controls -->
+            <div class="card adj-card">
+              <div class="card-header">
+                <div class="card-title">彈性時間微調（同步更新目前進度與預計結束時間）</div>
+                <span style="font-size:0.75rem; color:var(--text-muted);">警示門檻：<strong id="inlineThresholdLabel" class="tabular" style="color:var(--amber-bright);">30s</strong></span>
+              </div>
+              <div class="quick-adj-grid">
+                <button type="button" class="btn btn-sm" data-adj="-60">-1 分鐘</button>
+                <button type="button" class="btn btn-sm" data-adj="-30">-30 秒</button>
+                <button type="button" class="btn btn-sm" data-adj="-10">-10 秒</button>
+                <button type="button" class="btn btn-sm" data-adj="10">+10 秒</button>
+                <button type="button" class="btn btn-sm" data-adj="30">+30 秒</button>
+                <button type="button" class="btn btn-sm" data-adj="60">+1 分鐘</button>
+              </div>
+              <div class="custom-adj-row">
+                <div class="adj-box">
+                  <label for="customAdjSec">自訂秒數</label>
+                  <div class="adj-input-group">
+                    <button type="button" id="btnCustomSub" class="btn btn-sm" style="width:34px;" title="減少自訂秒數">−</button>
+                    <input id="customAdjSec" type="number" min="1" max="3600" value="15" />
+                    <button type="button" id="btnCustomAdd" class="btn btn-sm" style="width:34px;" title="增加自訂秒數">+</button>
+                  </div>
+                </div>
+                <div class="adj-box">
+                  <label for="directTimeInput">直接設定剩餘時間</label>
+                  <div class="adj-input-group">
+                    <input id="directTimeInput" type="text" placeholder="MM:SS" value="03:00" />
+                    <button type="button" id="btnApplyDirectTime" class="btn btn-sm btn-sky">套用</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Whole-Service Time Management + Timeline -->
+          <div class="live-right">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">整場主日時間管理</div>
+                <span id="serviceProgressPct" class="tabular" style="font-weight:800; color:var(--emerald-bright); font-size:0.92rem;">0%</span>
+              </div>
+              <div class="service-metrics-grid">
+                <div class="metric-cell">
+                  <div class="label">原定開始時間</div>
+                  <input id="inlineScheduledStart" type="time" class="inline-time-input" value="09:30" title="可直接修改本場原定開始時間" />
+                </div>
+                <div class="metric-cell">
+                  <div class="label">實際開始時間</div>
+                  <div id="metricActualStart" class="val tabular">--:--:--</div>
+                </div>
+                <div class="metric-cell">
+                  <div class="label">預計結束時間</div>
+                  <div id="metricProjectedEnd" class="val tabular" style="color:var(--emerald-bright);">--:--:--</div>
+                </div>
+                <div class="metric-cell">
+                  <div class="label">整場總長度</div>
+                  <div id="metricTotalPlanned" class="val tabular">40:00</div>
+                </div>
+                <div class="metric-cell">
+                  <div class="label">整場剩餘時間</div>
+                  <div id="metricTotalRemaining" class="val tabular">40:00</div>
+                </div>
+                <div class="metric-cell">
+                  <div class="label">整場已進行</div>
+                  <div id="metricElapsed" class="val tabular">00:00</div>
+                </div>
+              </div>
+              <div class="progress-track">
+                <div id="serviceProgressFill" class="progress-fill"></div>
+              </div>
+            </div>
+
+            <!-- Synchronized Service Flow Timeline -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">完整主日流程時間軸</div>
+                <span style="font-size:0.76rem; color:var(--text-muted);">單擊切換環節 · 顯示進度 / 環節總時長</span>
+              </div>
+              <div id="timelineList" class="timeline-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: FLOW & CUSTOM TEMPLATES ==================== -->
+      <section id="tab-templates" class="view-section">
+        <div class="flow-layout">
+          <!-- Left Sidebar: Current Session Flow + Multi-Template Manager -->
+          <aside class="flow-sidebar">
+            <div class="card">
+              <div class="card-header" style="margin-bottom:10px;">
+                <div class="card-title">目前場次流程</div>
+              </div>
+              <button type="button" id="btnSelectSessionEditor" class="flow-nav-item active-session">
+                <div>
+                  <div id="sidebarSessionName" class="flow-nav-title">9:30 主日</div>
+                  <div id="sidebarSessionMeta" class="flow-nav-meta tabular">8 環節 · 40:00</div>
+                </div>
+                <span class="badge badge-running">本場</span>
+              </button>
+              <div style="font-size:0.76rem; color:var(--text-muted); margin-top:10px; line-height:1.45;">
+                修改本場流程僅套用於目前選中場次，不會覆蓋任何範本。
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header" style="margin-bottom:10px;">
+                <div class="card-title">範本管理區</div>
+                <button type="button" id="btnOpenAddTemplate" class="btn btn-sm btn-outline-sky">+ 新增範本</button>
+              </div>
+              <div id="templateSidebarList" class="template-list-stack"></div>
+              <div style="font-size:0.76rem; color:var(--text-muted); margin-top:10px; line-height:1.45;">
+                點選任一範本即可自由修改名稱、增刪與排序環節，不影響進行中的場次。
+              </div>
+            </div>
+          </aside>
+
+          <!-- Right Workspace: Active Editor -->
+          <div class="card">
+            <div class="editor-header-bar">
+              <div style="flex:1; min-width:240px;">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span id="editorModeBadge" class="badge badge-running">本場流程</span>
+                  <span id="unsavedBadge" class="badge badge-paused" style="display:none;">有未儲存修改</span>
+                </div>
+
+                <!-- Session Title Display -->
+                <div id="editorSessionHeaderWrap" style="margin-top:6px;">
+                  <div id="editorSessionHeading" style="font-size:1.22rem; font-weight:800; color:var(--text-primary);">9:30 主日 — 本場流程</div>
+                </div>
+
+                <!-- Editable Template Name Input -->
+                <div id="editorTemplateHeaderWrap" class="template-name-edit-row" style="display:none;">
+                  <label for="editorTemplateNameInput" style="font-size:0.82rem; font-weight:700; color:var(--text-secondary);">範本名稱</label>
+                  <input id="editorTemplateNameInput" type="text" class="template-name-input" placeholder="例如：主日範本、ECHO 範本" />
+                </div>
+              </div>
+
+              <div style="text-align:right;">
+                <div style="font-size:0.75rem; color:var(--text-muted); font-weight:700;">總流程時長</div>
+                <div id="editorTotalTime" class="tabular" style="font-size:1.45rem; font-weight:800; color:var(--text-primary);">40:00</div>
+              </div>
+            </div>
+
+            <!-- Session Mode Quick Bar: Load from Template / Save as Template -->
+            <div id="sessionQuickBar" class="session-quick-bar">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <label for="loadTemplateSelect" style="font-size:0.82rem; font-weight:700; color:var(--text-secondary);">從範本載入至本場：</label>
+                <select id="loadTemplateSelect" style="min-width:170px; padding:6px 10px;"></select>
+                <button type="button" id="btnLoadSelectedTemplate" class="btn btn-sm btn-outline-sky">套用載入</button>
+              </div>
+              <button type="button" id="btnOpenSaveAsTemplate" class="btn btn-sm btn-outline-emerald">另存為範本</button>
+            </div>
+
+            <!-- Stages Table -->
+            <div style="overflow-x:auto;">
+              <table class="stage-editor-table">
+                <thead>
+                  <tr>
+                    <th style="width:46px;">#</th>
+                    <th>環節名稱</th>
+                    <th style="width:95px;">分鐘</th>
+                    <th style="width:95px;">秒數</th>
+                    <th style="width:155px;">排序與刪除</th>
+                  </tr>
+                </thead>
+                <tbody id="editorTableBody"></tbody>
+              </table>
+            </div>
+
+            <div style="margin-bottom:16px;">
+              <button type="button" id="btnAddStageRow" class="btn btn-sm btn-outline-sky">+ 新增環節</button>
+            </div>
+
+            <!-- Footer Actions -->
+            <div class="template-actions-footer">
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" id="btnSaveEditor" class="btn btn-emerald">儲存本場流程</button>
+                <button type="button" id="btnRevertDraft" class="btn btn-sm">還原目前編輯</button>
+              </div>
+              <div id="templateModeRightActions" style="display:none; gap:8px; flex-wrap:wrap;">
+                <button type="button" id="btnApplyTemplateToSession" class="btn btn-sky">套用到目前場次</button>
+                <button type="button" id="btnDeleteCurrentTemplate" class="btn btn-sm btn-outline-rose">刪除範本</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: HISTORY & EXPORTS ==================== -->
+      <section id="tab-history" class="view-section">
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="label">總紀錄場次</div>
+            <div id="statTotalHistory" class="num tabular">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">已完成場次</div>
+            <div id="statArchivedHistory" class="num tabular" style="color:var(--emerald-bright);">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">提前結束場次</div>
+            <div id="statEarlyHistory" class="num tabular" style="color:var(--amber-bright);">0</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">永久歷史紀錄查詢</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" id="btnExportSummaryCsv" class="btn btn-sm btn-outline-emerald">匯出場次摘要 CSV</button>
+              <button type="button" id="btnExportDetailsCsv" class="btn btn-sm btn-outline-emerald">匯出環節明細 CSV</button>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <div class="filter-group">
+              <label for="filterDateFrom">開始日期</label>
+              <input id="filterDateFrom" type="date" />
+            </div>
+            <div class="filter-group">
+              <label for="filterDateTo">結束日期</label>
+              <input id="filterDateTo" type="date" />
+            </div>
+            <div class="filter-group">
+              <label for="filterSessionName">場次名稱</label>
+              <select id="filterSessionName">
+                <option value="ALL">全部場次</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="filterStatus">執行狀態</label>
+              <select id="filterStatus">
+                <option value="ALL">全部</option>
+                <option value="COMPLETED">已完成</option>
+                <option value="EARLY">提前結束</option>
+              </select>
+            </div>
+            <button type="button" id="btnClearFilters" class="btn btn-sm">清除篩選</button>
+          </div>
+
+          <div id="historyListContainer" class="history-list"></div>
+        </div>
+
+        <div class="backup-strip">
+          <div>
+            <div style="font-weight:800; font-size:0.95rem;">完整資料備份、還原與本機快取維護</div>
+            <div style="font-size:0.82rem; color:var(--text-secondary);">匯出 JSON 涵蓋所有場次、自訂範本與永久歷史紀錄，方便跨電腦轉移。</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" id="btnExportJsonHistory" class="btn btn-sm btn-sky">匯出完整 JSON 備份</button>
+            <button type="button" id="btnImportJsonHistory" class="btn btn-sm btn-outline-amber">匯入完整 JSON 備份</button>
+            <button type="button" id="btnResetAllDataHistory" class="btn btn-sm btn-outline-rose">重設所有本機資料</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Hidden File Input for JSON Import -->
+  <input id="importJsonFile" type="file" accept=".json,application/json" style="display:none;" />
+
+  <!-- ==================== CUSTOM CONFIRMATION MODAL ==================== -->
+  <div id="confirmModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div id="confirmModalTitle" class="modal-title">確認操作</div>
+      <div id="confirmModalBody" class="modal-body"></div>
+      <div id="confirmModalFooter" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- ==================== ADD / EDIT SESSION MODAL ==================== -->
+  <div id="sessionModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div id="sessionModalTitle" class="modal-title">新增主日場次</div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label for="sessionFormName" style="display:block; font-size:0.82rem; margin-bottom:4px;">場次名稱</label>
+          <input id="sessionFormName" type="text" placeholder="例如：4:30 特別聚會、ECHO 青年崇拜" style="width:100%;" />
+        </div>
+        <div>
+          <label for="sessionFormStart" style="display:block; font-size:0.82rem; margin-bottom:4px;">原定開始時間 (HH:MM)</label>
+          <input id="sessionFormStart" type="time" value="09:30" style="width:100%;" />
+        </div>
+        <div>
+          <label id="sessionFormTemplateLabel" for="sessionFormTemplate" style="display:block; font-size:0.82rem; margin-bottom:4px;">套用範本</label>
+          <select id="sessionFormTemplate" style="width:100%;"></select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btnCancelSessionModal" class="btn">取消</button>
+        <button type="button" id="btnSaveSessionModal" class="btn btn-emerald">確認儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ADD NEW TEMPLATE MODAL ==================== -->
+  <div id="addTemplateModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-title">新增自訂範本</div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label for="newTemplateNameInput" style="display:block; font-size:0.82rem; margin-bottom:4px;">範本名稱</label>
+          <input id="newTemplateNameInput" type="text" placeholder="例如：特別聚會範本、受洗主日範本" style="width:100%;" />
+        </div>
+        <div>
+          <label for="newTemplateBaseSelect" style="display:block; font-size:0.82rem; margin-bottom:4px;">起始環節來源</label>
+          <select id="newTemplateBaseSelect" style="width:100%;"></select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btnCancelAddTemplate" class="btn">取消</button>
+        <button type="button" id="btnConfirmAddTemplate" class="btn btn-emerald">建立範本</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SAVE SESSION AS TEMPLATE MODAL ==================== -->
+  <div id="saveAsTemplateModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-title">將本場流程另存為範本</div>
+      <div class="modal-body">
+        <div class="mode-switch-group">
+          <button type="button" id="btnSaveAsModeNew" class="mode-switch-btn active">建立新名稱範本</button>
+          <button type="button" id="btnSaveAsModeOverwrite" class="mode-switch-btn">覆蓋現有範本</button>
+        </div>
+
+        <div id="saveAsNewWrap">
+          <label for="saveAsNewNameInput" style="display:block; font-size:0.82rem; margin-bottom:4px;">新範本名稱</label>
+          <input id="saveAsNewNameInput" type="text" placeholder="輸入新範本名稱，例如：復活節範本" style="width:100%;" />
+        </div>
+
+        <div id="saveAsOverwriteWrap" style="display:none;">
+          <label for="saveAsOverwriteSelect" style="display:block; font-size:0.82rem; margin-bottom:4px;">選擇要覆蓋的範本</label>
+          <select id="saveAsOverwriteSelect" style="width:100%;"></select>
+          <p style="font-size:0.78rem; color:var(--amber-bright); margin-top:8px;">
+            注意：儲存後將覆蓋該範本原有的環節內容，但不會影響其他正在進行中的場次。
+          </p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btnCancelSaveAsTemplate" class="btn">取消</button>
+        <button type="button" id="btnConfirmSaveAsTemplate" class="btn btn-emerald">確認儲存範本</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SETTINGS, BACKUP & SHORTCUTS MODAL ==================== -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div class="modal-title" style="margin-bottom:0;">系統設定、備份與快捷鍵</div>
+        <button type="button" id="btnCloseSettingsModal" class="btn btn-sm">關閉</button>
+      </div>
+      <div class="modal-body" style="margin-bottom:0; display:flex; flex-direction:column; gap:16px;">
+        <div>
+          <label for="settingAlertThreshold" style="display:block; font-size:0.84rem; color:var(--text-primary); font-weight:700; margin-bottom:6px;">
+            視覺提醒門檻（秒）
+          </label>
+          <p style="font-size:0.8rem; color:var(--text-secondary); margin-bottom:8px;">
+            剩餘時間低於此秒數時轉為琥珀色警示；歸零或超時轉為紅色高亮（純視覺提醒，不播放任何音效）。
+          </p>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <input id="settingAlertThreshold" type="number" min="5" max="600" value="30" style="width:110px;" />
+            <button type="button" id="btnSaveSettings" class="btn btn-emerald btn-sm">儲存門檻</button>
+          </div>
+        </div>
+
+        <div style="padding-top:12px; border-top:1px solid var(--border);">
+          <div style="font-size:0.84rem; font-weight:700; color:var(--text-primary); margin-bottom:8px;">資料匯出、備份與維護</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" id="btnExportJsonModal" class="btn btn-sm btn-sky">匯出完整 JSON 備份</button>
+            <button type="button" id="btnImportJsonModal" class="btn btn-sm btn-outline-amber">匯入完整 JSON 備份</button>
+            <button type="button" id="btnExportSummaryCsvModal" class="btn btn-sm">匯出摘要 CSV</button>
+            <button type="button" id="btnExportDetailsCsvModal" class="btn btn-sm">匯出環節明細 CSV</button>
+            <button type="button" id="btnResetAllDataModal" class="btn btn-sm btn-outline-rose">重設所有本機資料</button>
+          </div>
+        </div>
+
+        <div style="padding-top:12px; border-top:1px solid var(--border);">
+          <div style="font-size:0.84rem; font-weight:700; color:var(--text-primary);">鍵盤快捷鍵（於輸入框焦點或彈窗開啟時自動停用）</div>
+          <div class="shortcut-list">
+            <div class="shortcut-item"><span>開始 / 暫停 / 繼續</span><kbd>Space</kbd></div>
+            <div class="shortcut-item"><span>下一階段（保留進度）</span><kbd>→</kbd></div>
+            <div class="shortcut-item"><span>上一階段（保留進度）</span><kbd>←</kbd></div>
+            <div class="shortcut-item"><span>目前階段延長 10 秒</span><kbd>+</kbd></div>
+            <div class="shortcut-item"><span>目前階段縮短 10 秒</span><kbd>-</kbd></div>
+            <div class="shortcut-item"><span>切換大字投影模式</span><kbd>P</kbd></div>
+            <div class="shortcut-item"><span>切換全螢幕模式</span><kbd>F</kbd></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== HISTORY DETAIL & CORRECTION MODAL ==================== -->
+  <div id="historyDetailModal" class="modal-backdrop">
+    <div class="modal-box modal-lg">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:12px;">
+        <div>
+          <div id="detailModalTitle" class="modal-title" style="margin-bottom:4px;">場次詳細紀錄</div>
+          <div id="detailModalBadges" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+        </div>
+        <button type="button" id="btnCloseDetailModal" class="btn btn-sm">關閉</button>
+      </div>
+      <div id="detailModalContent" class="modal-body" style="margin-bottom:0;"></div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script>
+    /* =======================================================================
+       THE HOPE | SUNDAY SERVICE COUNTDOWN — SYNCHRONIZED CONSOLE ENGINE v5
+       Key Guarantees:
+       1. Flexible adjustments synchronously update elapsedMs & remainingMs
+          (in READY, PAUSED, RUNNING, and FINISHED states) with exact unwind rules.
+       2. Timeline & Hero display clean tabular-nums ratio `MM:SS / MM:SS`
+          with red elapsed highlight + compact `+MM:SS` overtime pill.
+       3. Strict separation of structural DOM rendering vs. 200ms leaf updates.
+       4. Full Event Delegation (data-*) across all lists; zero native dialogs.
+       5. Defensive LocalStorage sanitization & legacy migration with try/catch.
+       ======================================================================= */
+    (() => {
+      "use strict";
+
+      const STORAGE_KEY = "the_hope_sunday_countdown_v2";
+      const LEGACY_KEYS = ["the_hope_sunday_countdown_v1", "hope_sunday_countdown_data"];
+
+      // =====================================================================
+      // 1. STARTER TEMPLATES & TIMEZONE FORMATTERS (UTC+8 Asia/Taipei)
+      // =====================================================================
+      function createStarterTemplates() {
+        return [
+          {
+            id: "tpl_sunday",
+            name: "主日範本",
+            stages: [
+              { id: "s_1", name: "Greeting", duration: 180 },
+              { id: "s_2", name: "Worship", duration: 420 },
+              { id: "s_3", name: "Host I", duration: 300 },
+              { id: "s_4", name: "Offering Prayer", duration: 180 },
+              { id: "s_5", name: "Announcements", duration: 300 },
+              { id: "s_6", name: "Response", duration: 480 },
+              { id: "s_7", name: "Altar Call", duration: 420 },
+              { id: "s_8", name: "Closing", duration: 120 }
+            ]
+          },
+          {
+            id: "tpl_echo",
+            name: "ECHO 範本",
+            stages: [
+              { id: "e_1", name: "Greeting", duration: 180 },
+              { id: "e_2", name: "Worship", duration: 600 },
+              { id: "e_3", name: "Host", duration: 300 },
+              { id: "e_4", name: "Message / Sharing", duration: 1200 },
+              { id: "e_5", name: "Response", duration: 420 },
+              { id: "e_6", name: "Closing", duration: 300 }
+            ]
+          },
+          {
+            id: "tpl_campus",
+            name: "Campus 範本",
+            stages: [
+              { id: "c_1", name: "Welcome", duration: 180 },
+              { id: "c_2", name: "Worship", duration: 480 },
+              { id: "c_3", name: "Host & Announcements", duration: 300 },
+              { id: "c_4", name: "Message", duration: 900 },
+              { id: "c_5", name: "Altar Call & Prayer", duration: 420 },
+              { id: "c_6", name: "Closing", duration: 120 }
+            ]
+          }
+        ];
+      }
+
+      const twTimeFmt = new Intl.DateTimeFormat("zh-TW", {
+        timeZone: "Asia/Taipei",
+        hour12: false,
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+
+      const twShortTimeFmt = new Intl.DateTimeFormat("zh-TW", {
+        timeZone: "Asia/Taipei",
+        hour12: false,
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+
+      const twDatePartsFmt = new Intl.DateTimeFormat("zh-TW", {
+        timeZone: "Asia/Taipei",
+        year: "numeric",
+        month: "numeric",
+        day: "numeric",
+        weekday: "long"
+      });
+
+      const twIsoDateFmt = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Taipei",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      });
+
+      // =====================================================================
+      // 2. DEFENSIVE UTILITIES & SANITIZATION HELPERS
+      // =====================================================================
+      const uid = (prefix = "id") => `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+      function deepClone(obj) {
+        try {
+          return JSON.parse(JSON.stringify(obj));
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function safeNum(val, fallback = 0, min = -Infinity, max = Infinity) {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return fallback;
+        return Math.min(max, Math.max(min, n));
+      }
+
+      function safeTimestamp(val) {
+        if (val === null || val === undefined || val === "") return null;
+        const n = Number(val);
+        return Number.isFinite(n) && n > 0 ? n : null;
+      }
+
+      function safeHHMM(val, fallback = "09:30") {
+        if (typeof val === "string" && /^\d{2}:\d{2}$/.test(val.trim())) {
+          return val.trim();
+        }
+        return fallback;
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? "").replace(/[&<>"']/g, m => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[m]));
+      }
+
+      function formatMMSS(totalSeconds) {
+        const sec = Math.max(0, Math.round(safeNum(totalSeconds, 0, 0)));
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+
+      function formatMsToMMSS(ms) {
+        return formatMMSS(Math.max(0, Math.ceil(safeNum(ms, 0, 0) / 1000)));
+      }
+
+      function formatElapsedMsToMMSS(ms) {
+        return formatMMSS(Math.max(0, Math.floor(safeNum(ms, 0, 0) / 1000)));
+      }
+
+      function formatTwClock(ts) {
+        const safe = safeTimestamp(ts);
+        if (!safe) return "--:--:--";
+        try {
+          return twTimeFmt.format(new Date(safe));
+        } catch (e) {
+          return "--:--:--";
+        }
+      }
+
+      function formatTwShortTime(ts) {
+        const safe = safeTimestamp(ts);
+        if (!safe) return "--:--";
+        try {
+          return twShortTimeFmt.format(new Date(safe));
+        } catch (e) {
+          return "--:--";
+        }
+      }
+
+      function formatTwDateTime(ts) {
+        const safe = safeTimestamp(ts);
+        if (!safe) return "--";
+        try {
+          const d = new Date(safe);
+          return `${twIsoDateFmt.format(d)} ${twTimeFmt.format(d)}`;
+        } catch (e) {
+          return "--";
+        }
+      }
+
+      function getTwDateString(ts = Date.now()) {
+        try {
+          return twIsoDateFmt.format(new Date(safeTimestamp(ts) || Date.now()));
+        } catch (e) {
+          return "2026-01-01";
+        }
+      }
+
+      function getTotalStagesDuration(stages) {
+        if (!Array.isArray(stages)) return 0;
+        return stages.reduce((sum, st) => sum + safeNum(st && st.duration, 0, 0), 0);
+      }
+
+      function parseScheduledStartToTodayMs(hhmm) {
+        const valid = safeHHMM(hhmm, "09:30");
+        const todayStr = getTwDateString(Date.now());
+        const parsed = new Date(`${todayStr}T${valid}:00+08:00`).getTime();
+        return Number.isFinite(parsed) ? parsed : Date.now();
+      }
+
+      function sanitizeTemplateStages(stages) {
+        const list = Array.isArray(stages) && stages.length > 0
+          ? stages
+          : createStarterTemplates()[0].stages;
+        return list.map((s, i) => ({
+          id: (s && typeof s.id === "string" && s.id.trim()) ? s.id.trim() : uid(`st${i}`),
+          name: (s && typeof s.name === "string" && s.name.trim()) ? s.name.trim() : `Stage ${i + 1}`,
+          duration: Math.round(safeNum(s && s.duration, 180, 1, 86400))
+        }));
+      }
+
+      function createStageRuntime(stageDef, idx = 0, legacyLog = null) {
+        const safeDef = stageDef && typeof stageDef === "object" ? stageDef : {};
+        const duration = Math.round(safeNum(safeDef.duration, 180, 1, 86400));
+        const defaultRemMs = duration * 1000;
+
+        let elapsedMs;
+        if (safeDef.elapsedMs !== undefined && safeDef.elapsedMs !== null) {
+          elapsedMs = safeNum(safeDef.elapsedMs, 0, 0);
+        } else if (legacyLog && legacyLog.actualSec !== undefined) {
+          elapsedMs = safeNum(legacyLog.actualSec, 0, 0) * 1000;
+        } else {
+          elapsedMs = 0;
+        }
+
+        const remainingMs = (safeDef.remainingMs !== undefined && safeDef.remainingMs !== null)
+          ? safeNum(safeDef.remainingMs, defaultRemMs, 0)
+          : defaultRemMs;
+
+        const adjustments = Array.isArray(safeDef.adjustments)
+          ? deepClone(safeDef.adjustments) || []
+          : [];
+
+        const adjustmentsSec = safeDef.adjustmentsSec !== undefined
+          ? Math.round(safeNum(safeDef.adjustmentsSec, 0))
+          : Math.round(safeNum(legacyLog && legacyLog.adjustmentsSec, 0));
+
+        return {
+          id: (typeof safeDef.id === "string" && safeDef.id.trim()) ? safeDef.id.trim() : uid(`st${idx}`),
+          name: (typeof safeDef.name === "string" && safeDef.name.trim()) ? safeDef.name.trim() : `Stage ${idx + 1}`,
+          duration,
+          elapsedMs,
+          remainingMs,
+          actualStartTime: safeTimestamp(safeDef.actualStartTime) || safeTimestamp(legacyLog && legacyLog.actualStart),
+          actualEndTime: safeTimestamp(safeDef.actualEndTime) || safeTimestamp(legacyLog && legacyLog.actualEnd),
+          adjustments,
+          adjustmentsSec,
+          completed: safeDef.completed !== undefined ? Boolean(safeDef.completed) : (remainingMs === 0 && elapsedMs > 0),
+          switchedEarly: safeDef.switchedEarly !== undefined
+            ? Boolean(safeDef.switchedEarly)
+            : Boolean(legacyLog && (legacyLog.earlySwitch || legacyLog.earlyAdvance))
+        };
+      }
+
+      function createSessionObject(name, scheduledStart, stagesSource) {
+        const cleanStages = sanitizeTemplateStages(deepClone(stagesSource));
+        const stages = cleanStages.map((s, i) =>
+          createStageRuntime({ ...s, id: uid(`st${i}`), elapsedMs: 0, remainingMs: s.duration * 1000 }, i)
+        );
+        return {
+          id: uid("sess"),
+          name: String(name || "主日場次").trim() || "主日場次",
+          scheduledStart: safeHHMM(scheduledStart, "09:30"),
+          status: "READY",
+          currentStageIndex: 0,
+          remainingMs: stages[0].remainingMs,
+          endTimestamp: null,
+          runAnchorTimestamp: null,
+          pausedRemainingMs: null,
+          actualStartTime: null,
+          actualEndTime: null,
+          archiveTime: null,
+          archived: false,
+          endedEarly: false,
+          stages,
+          adjustments: []
+        };
+      }
+
+      function normalizeSession(raw, fallbackStages) {
+        const s = (raw && typeof raw === "object") ? raw : {};
+        const rawStages = (Array.isArray(s.stages) && s.stages.length > 0) ? s.stages : fallbackStages;
+        const legacyLogs = (s.stageLogs && typeof s.stageLogs === "object")
+          ? s.stageLogs
+          : ((s.stageRecords && typeof s.stageRecords === "object") ? s.stageRecords : {});
+
+        const validStatuses = new Set(["READY", "RUNNING", "PAUSED", "FINISHED", "ARCHIVED"]);
+        const status = validStatuses.has(s.status) ? s.status : (s.archived ? "ARCHIVED" : "READY");
+        const curIdx = Math.floor(safeNum(s.currentStageIndex, 0, 0, Math.max(0, rawStages.length - 1)));
+
+        const stages = rawStages.map((st, idx) => {
+          const rt = createStageRuntime(st, idx, legacyLogs[idx] || null);
+          if (st && st.remainingMs === undefined) {
+            if (idx === curIdx && s.remainingMs !== undefined) {
+              rt.remainingMs = safeNum(s.remainingMs, rt.duration * 1000, 0);
+            } else if (idx < curIdx && status !== "READY") {
+              rt.remainingMs = 0;
+              rt.completed = true;
+            }
+          }
+          return rt;
+        });
+
+        const curStage = stages[curIdx] || stages[0];
+        let remainingMs = safeNum(s.remainingMs, curStage.remainingMs, 0);
+        let endTimestamp = safeTimestamp(s.endTimestamp);
+        let runAnchorTimestamp = safeTimestamp(s.runAnchorTimestamp);
+        let pausedRemainingMs = s.pausedRemainingMs !== undefined && s.pausedRemainingMs !== null
+          ? safeNum(s.pausedRemainingMs, remainingMs, 0)
+          : null;
+
+        if (status === "RUNNING") {
+          const now = Date.now();
+          if (!endTimestamp) endTimestamp = now + remainingMs;
+          if (!runAnchorTimestamp) runAnchorTimestamp = Math.min(now, endTimestamp);
+        } else if (status === "PAUSED") {
+          if (pausedRemainingMs === null) pausedRemainingMs = remainingMs;
+          endTimestamp = null;
+          runAnchorTimestamp = null;
+        } else {
+          endTimestamp = null;
+          runAnchorTimestamp = null;
+          if (status === "READY") remainingMs = curStage.remainingMs;
+        }
+
+        const rawAdj = Array.isArray(s.adjustments)
+          ? s.adjustments
+          : (Array.isArray(s.adjustmentLogs) ? s.adjustmentLogs : []);
+        const adjustments = rawAdj
+          .filter(a => a && typeof a === "object")
+          .map(a => ({
+            time: safeTimestamp(a.time) || Date.now(),
+            stageName: String(a.stageName || ""),
+            text: String(a.text || "")
+          }));
+
+        return {
+          id: (typeof s.id === "string" && s.id.trim()) ? s.id.trim() : uid("sess"),
+          name: (typeof s.name === "string" && s.name.trim()) ? s.name.trim() : "主日場次",
+          scheduledStart: safeHHMM(s.scheduledStart || s.plannedStart, "09:30"),
+          status,
+          currentStageIndex: curIdx,
+          remainingMs,
+          endTimestamp,
+          runAnchorTimestamp,
+          pausedRemainingMs,
+          actualStartTime: safeTimestamp(s.actualStartTime || s.actualStart),
+          actualEndTime: safeTimestamp(s.actualEndTime || s.actualEnd),
+          archiveTime: safeTimestamp(s.archiveTime),
+          archived: status === "ARCHIVED" || Boolean(s.archived),
+          endedEarly: Boolean(s.endedEarly),
+          stages,
+          adjustments
+        };
+      }
+
+      function normalizeHistoryItem(raw) {
+        const h = (raw && typeof raw === "object") ? raw : {};
+        const actualStartTime = safeTimestamp(h.actualStartTime || h.actualStart) || Date.now();
+        const actualEndTime = safeTimestamp(h.actualEndTime || h.actualEnd) || actualStartTime;
+        const plannedDurationSec = Math.round(safeNum(h.plannedDurationSec, 0, 0));
+        const actualDurationSec = Math.round(safeNum(h.actualDurationSec, Math.max(0, Math.round((actualEndTime - actualStartTime) / 1000)), 0));
+        const rawStatus = String(h.status || "已完成");
+        const status = rawStatus === "提前結束" ? "提前結束" : "已完成";
+
+        const stages = Array.isArray(h.stages)
+          ? h.stages.map((st, idx) => ({
+              index: Math.round(safeNum(st && st.index, idx + 1, 1)),
+              name: String((st && st.name) || `Stage ${idx + 1}`),
+              plannedSec: Math.round(safeNum(st && st.plannedSec, 0, 0)),
+              actualStart: safeTimestamp(st && st.actualStart),
+              actualEnd: safeTimestamp(st && st.actualEnd),
+              actualSec: Math.round(safeNum(st && st.actualSec, 0, 0)),
+              adjustmentsSec: Math.round(safeNum(st && st.adjustmentsSec, 0)),
+              earlySwitch: Boolean(st && (st.earlySwitch || st.earlyAdvance)),
+              overtime: Boolean(st && st.overtime)
+            }))
+          : [];
+
+        const logs = Array.isArray(h.logs)
+          ? h.logs.filter(l => l && typeof l === "object").map(l => ({
+              time: safeTimestamp(l.time) || actualStartTime,
+              stageName: String(l.stageName || ""),
+              text: String(l.text || "")
+            }))
+          : [];
+
+        return {
+          id: (typeof h.id === "string" && h.id.trim()) ? h.id.trim() : uid("hist"),
+          date: (typeof h.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(h.date)) ? h.date : getTwDateString(actualStartTime),
+          sessionName: String(h.sessionName || "主日場次"),
+          status,
+          scheduledStart: safeHHMM(h.scheduledStart || h.plannedStart, "09:30"),
+          actualStartTime,
+          projectedEndTime: safeTimestamp(h.projectedEndTime || h.projectedEnd) || (actualStartTime + plannedDurationSec * 1000),
+          actualEndTime,
+          archiveTime: safeTimestamp(h.archiveTime) || actualEndTime,
+          plannedDurationSec,
+          actualDurationSec,
+          stages,
+          logs,
+          notes: String(h.notes || ""),
+          modified: Boolean(h.modified),
+          modifiedAt: safeTimestamp(h.modifiedAt)
+        };
+      }
+
+      function normalizeAndMigrateState(parsed) {
+        const src = (parsed && typeof parsed === "object") ? parsed : {};
+        const starters = createStarterTemplates();
+        let templates = [];
+
+        if (Array.isArray(src.templates) && src.templates.length > 0) {
+          templates = src.templates
+            .filter(t => t && typeof t === "object")
+            .map((t, idx) => ({
+              id: (typeof t.id === "string" && t.id.trim()) ? t.id.trim() : uid(`tpl${idx}`),
+              name: (typeof t.name === "string" && t.name.trim()) ? t.name.trim() : `範本 ${idx + 1}`,
+              stages: sanitizeTemplateStages(t.stages)
+            }));
+        }
+
+        if (templates.length === 0) {
+          const legacyOrig = Array.isArray(src.originalTemplate) && src.originalTemplate.length > 0
+            ? sanitizeTemplateStages(src.originalTemplate)
+            : starters[0].stages;
+
+          templates.push({ id: "tpl_sunday", name: "主日範本", stages: legacyOrig });
+
+          if (Array.isArray(src.customTemplate) && src.customTemplate.length > 0) {
+            const origSig = JSON.stringify(legacyOrig.map(x => [x.name, x.duration]));
+            const custClean = sanitizeTemplateStages(src.customTemplate);
+            const custSig = JSON.stringify(custClean.map(x => [x.name, x.duration]));
+            if (origSig !== custSig) {
+              templates.push({ id: uid("tpl_custom"), name: "自訂範本", stages: custClean });
+            }
+          }
+
+          templates.push(deepClone(starters[1]));
+          templates.push(deepClone(starters[2]));
+        }
+
+        const fallbackStages = templates[0].stages;
+        const sessions = Array.isArray(src.sessions) && src.sessions.length > 0
+          ? src.sessions.map(s => normalizeSession(s, fallbackStages))
+          : [
+              createSessionObject("9:30 主日", "09:30", fallbackStages),
+              createSessionObject("11:30 主日", "11:30", fallbackStages),
+              createSessionObject("2:00 主日", "14:00", fallbackStages)
+            ];
+
+        const history = Array.isArray(src.history)
+          ? src.history.map(normalizeHistoryItem)
+          : [];
+
+        const activeSessionId = sessions.some(s => s.id === src.activeSessionId)
+          ? src.activeSessionId
+          : sessions[0].id;
+
+        const alertThresholdSeconds = Math.round(safeNum(src.settings && src.settings.alertThresholdSeconds, 30, 5, 600));
+
+        return {
+          version: 5,
+          activeSessionId,
+          templates,
+          sessions,
+          history,
+          settings: {
+            timezone: "Asia/Taipei",
+            alertThresholdSeconds
+          }
+        };
+      }
+
+      function createDefaultState() {
+        const templates = createStarterTemplates();
+        const sundayStages = templates[0].stages;
+        const s1 = createSessionObject("9:30 主日", "09:30", sundayStages);
+        const s2 = createSessionObject("11:30 主日", "11:30", sundayStages);
+        const s3 = createSessionObject("2:00 主日", "14:00", sundayStages);
+        return {
+          version: 5,
+          activeSessionId: s1.id,
+          templates,
+          sessions: [s1, s2, s3],
+          history: [],
+          settings: {
+            timezone: "Asia/Taipei",
+            alertThresholdSeconds: 30
+          }
+        };
+      }
+
+      function loadState() {
+        try {
+          let raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            for (const legacyKey of LEGACY_KEYS) {
+              const found = localStorage.getItem(legacyKey);
+              if (found) {
+                raw = found;
+                break;
+              }
+            }
+          }
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object") return createDefaultState();
+          return normalizeAndMigrateState(parsed);
+        } catch (err) {
+          console.error("Defensive LocalStorage recovery triggered:", err);
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error("Failed to persist state:", err);
+          showToast("儲存至瀏覽器空間受限，建議匯出 JSON 備份", "warn");
+        }
+      }
+
+      // =====================================================================
+      // 3. RUNTIME APPLICATION STATE
+      // =====================================================================
+      let state = loadState();
+      let activeTab = "live"; // 'live' | 'templates' | 'history'
+      let editorMode = "session"; // 'session' | 'template'
+      let selectedTemplateId = (state.templates[0] && state.templates[0].id) || null;
+      let editorDraftStages = [];
+      let editorDraftTemplateName = "";
+      let editorDirty = false;
+      let editingSessionId = null;
+      let saveAsMode = "new"; // 'new' | 'overwrite'
+
+      function getActiveSession() {
+        let sess = state.sessions.find(s => s.id === state.activeSessionId);
+        if (!sess) {
+          if (state.sessions.length === 0) {
+            const tplStages = (state.templates[0] && state.templates[0].stages) || createStarterTemplates()[0].stages;
+            state.sessions.push(createSessionObject("9:30 主日", "09:30", tplStages));
+          }
+          sess = state.sessions[0];
+          state.activeSessionId = sess.id;
+        }
+        return sess;
+      }
+
+      function getTemplateById(tplId) {
+        return state.templates.find(t => t.id === tplId) || null;
+      }
+
+      // =====================================================================
+      // 4. CUSTOM TOAST & MODAL SYSTEM (Zero native dialogs)
+      // =====================================================================
+      function showToast(message, type = "success") {
+        const container = document.getElementById("toastContainer");
+        if (!container) return;
+        const el = document.createElement("div");
+        el.className = `toast ${type === "warn" ? "warn" : type === "error" ? "error" : ""}`;
+        el.textContent = String(message || "");
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          el.style.transform = "translateY(8px)";
+          setTimeout(() => el.remove(), 220);
+        }, 2800);
+      }
+
+      function openConfirmModal({ title, bodyHtml, confirmText = "確認", confirmClass = "btn-emerald", onConfirm }) {
+        const backdrop = document.getElementById("confirmModal");
+        const titleEl = document.getElementById("confirmModalTitle");
+        const bodyEl = document.getElementById("confirmModalBody");
+        const footer = document.getElementById("confirmModalFooter");
+        if (!backdrop || !titleEl || !bodyEl || !footer) return;
+
+        titleEl.textContent = title || "確認操作";
+        bodyEl.innerHTML = bodyHtml || "";
+        footer.innerHTML = "";
+
+        const btnCancel = document.createElement("button");
+        btnCancel.type = "button";
+        btnCancel.className = "btn";
+        btnCancel.textContent = "取消";
+        btnCancel.addEventListener("click", () => backdrop.classList.remove("open"));
+
+        const btnOk = document.createElement("button");
+        btnOk.type = "button";
+        btnOk.className = `btn ${confirmClass}`;
+        btnOk.textContent = confirmText;
+        btnOk.addEventListener("click", () => {
+          backdrop.classList.remove("open");
+          if (typeof onConfirm === "function") onConfirm();
+        });
+
+        footer.appendChild(btnCancel);
+        footer.appendChild(btnOk);
+        backdrop.classList.add("open");
+      }
+
+      function triggerStageFlash() {
+        const hero = document.getElementById("countdownHero");
+        if (!hero) return;
+        hero.classList.remove("stage-flash");
+        void hero.offsetWidth;
+        hero.classList.add("stage-flash");
+      }
+
+      // =====================================================================
+      // 5. ABSOLUTE TIMESTAMP COUNTDOWN ENGINE (Date.now())
+      //    Independently preserves elapsedMs & remainingMs for every stage
+      // =====================================================================
+      function getStageLiveElapsedMs(sess, idx, now = Date.now()) {
+        if (!sess || !Array.isArray(sess.stages)) return 0;
+        const st = sess.stages[idx];
+        if (!st) return 0;
+        const base = safeNum(st.elapsedMs, 0, 0);
+        if (sess.status === "RUNNING" && idx === sess.currentStageIndex && sess.runAnchorTimestamp) {
+          const capNow = sess.endTimestamp ? Math.min(now, sess.endTimestamp) : now;
+          return base + Math.max(0, capNow - sess.runAnchorTimestamp);
+        }
+        return base;
+      }
+
+      function getStageLiveRemainingMs(sess, idx, now = Date.now()) {
+        if (!sess || !Array.isArray(sess.stages)) return 0;
+        const st = sess.stages[idx];
+        if (!st) return 0;
+        if (sess.status === "RUNNING" && idx === sess.currentStageIndex && sess.endTimestamp !== null) {
+          return Math.max(0, sess.endTimestamp - now);
+        }
+        if (sess.status === "PAUSED" && idx === sess.currentStageIndex && sess.pausedRemainingMs !== null) {
+          return Math.max(0, sess.pausedRemainingMs);
+        }
+        return safeNum(st.remainingMs, 0, 0);
+      }
+
+      function commitRunningStageProgress(sess, now = Date.now()) {
+        if (!sess || sess.status !== "RUNNING" || !sess.runAnchorTimestamp) return;
+        const st = sess.stages[sess.currentStageIndex];
+        if (!st) return;
+        const effectiveNow = sess.endTimestamp ? Math.min(now, sess.endTimestamp) : now;
+        const deltaMs = Math.max(0, effectiveNow - sess.runAnchorTimestamp);
+        st.elapsedMs = safeNum(st.elapsedMs, 0, 0) + deltaMs;
+        st.remainingMs = sess.endTimestamp !== null
+          ? Math.max(0, sess.endTimestamp - effectiveNow)
+          : Math.max(0, safeNum(st.remainingMs, 0, 0) - deltaMs);
+        st.actualEndTime = effectiveNow;
+        if (!st.actualStartTime) st.actualStartTime = sess.runAnchorTimestamp;
+        sess.remainingMs = st.remainingMs;
+        sess.runAnchorTimestamp = effectiveNow;
+      }
+
+      function findNextStageWithRemaining(sess, startFromIdx) {
+        if (!sess || !Array.isArray(sess.stages)) return -1;
+        for (let i = startFromIdx; i < sess.stages.length; i++) {
+          if (safeNum(sess.stages[i].remainingMs, 0, 0) > 0) return i;
+        }
+        return -1;
+      }
+
+      function startOrToggleSession(sess) {
+        if (!sess || sess.status === "ARCHIVED" || sess.archived) return;
+        if (!sess.stages || sess.stages.length === 0) {
+          showToast("此場次尚未設定任何流程環節", "error");
+          return;
+        }
+        const now = Date.now();
+        const curStage = sess.stages[sess.currentStageIndex];
+        if (!curStage) return;
+
+        if (sess.status === "READY") {
+          const curRem = safeNum(curStage.remainingMs, curStage.duration * 1000, 0);
+          if (curRem <= 0) {
+            showToast(`「${curStage.name}」剩餘時間為 00:00，請加時或切換環節`, "warn");
+            return;
+          }
+          sess.status = "RUNNING";
+          if (!sess.actualStartTime) sess.actualStartTime = now;
+          if (!curStage.actualStartTime) curStage.actualStartTime = now;
+          sess.remainingMs = curRem;
+          sess.runAnchorTimestamp = now;
+          sess.endTimestamp = now + curRem;
+          sess.pausedRemainingMs = null;
+          sess.adjustments.push({ time: now, stageName: curStage.name, text: "開始本場主日倒數" });
+          saveState();
+          renderSessionBarStructure();
+          renderActiveSessionFullStructure();
+          updateLiveTickUI();
+          return;
+        }
+
+        if (sess.status === "RUNNING") {
+          commitRunningStageProgress(sess, now);
+          sess.status = "PAUSED";
+          sess.pausedRemainingMs = curStage.remainingMs;
+          sess.remainingMs = curStage.remainingMs;
+          sess.endTimestamp = null;
+          sess.runAnchorTimestamp = null;
+          sess.adjustments.push({
+            time: now,
+            stageName: curStage.name,
+            text: `暫停計時（${formatElapsedMsToMMSS(curStage.elapsedMs)} / ${formatMMSS(curStage.duration)}，剩餘 ${formatMsToMMSS(curStage.remainingMs)}）`
+          });
+          saveState();
+          renderSessionBarStructure();
+          renderActiveSessionFullStructure();
+          updateLiveTickUI();
+          return;
+        }
+
+        if (sess.status === "PAUSED") {
+          const rem = safeNum(curStage.remainingMs, 0, 0);
+          if (rem <= 0) {
+            showToast(`「${curStage.name}」剩餘時間為 00:00，請先加時或切換至其他環節`, "warn");
+            return;
+          }
+          sess.status = "RUNNING";
+          if (!sess.actualStartTime) sess.actualStartTime = now;
+          if (!curStage.actualStartTime) curStage.actualStartTime = now;
+          sess.runAnchorTimestamp = now;
+          sess.endTimestamp = now + rem;
+          sess.remainingMs = rem;
+          sess.pausedRemainingMs = null;
+          sess.adjustments.push({
+            time: now,
+            stageName: curStage.name,
+            text: `繼續倒數（接續剩餘 ${formatMsToMMSS(rem)}）`
+          });
+          saveState();
+          renderSessionBarStructure();
+          renderActiveSessionFullStructure();
+          updateLiveTickUI();
+          return;
+        }
+
+        if (sess.status === "FINISHED") {
+          showToast("本場流程已完成，可加時繼續、點選「結束本場並封存」或「重設本場」", "warn");
+        }
+      }
+
+      function tickAllRunningSessions() {
+        const now = Date.now();
+        let structuralChange = false;
+        let activeTransitioned = false;
+
+        for (const sess of state.sessions) {
+          if (!sess || sess.status !== "RUNNING" || !sess.endTimestamp) continue;
+
+          while (sess.status === "RUNNING" && now >= sess.endTimestamp) {
+            const transitionTs = sess.endTimestamp;
+            const curIdx = sess.currentStageIndex;
+            const curStage = sess.stages[curIdx];
+
+            if (curStage) {
+              const segMs = sess.runAnchorTimestamp ? Math.max(0, transitionTs - sess.runAnchorTimestamp) : 0;
+              curStage.elapsedMs = safeNum(curStage.elapsedMs, 0, 0) + segMs;
+              curStage.remainingMs = 0;
+              curStage.actualEndTime = transitionTs;
+              curStage.completed = true;
+            }
+
+            const nextIdx = findNextStageWithRemaining(sess, curIdx + 1);
+            if (nextIdx !== -1) {
+              sess.currentStageIndex = nextIdx;
+              const nextStage = sess.stages[nextIdx];
+              const nextRemMs = safeNum(nextStage.remainingMs, 0, 0);
+              if (!nextStage.actualStartTime) nextStage.actualStartTime = transitionTs;
+              sess.runAnchorTimestamp = transitionTs;
+              sess.endTimestamp = transitionTs + nextRemMs;
+              sess.remainingMs = nextRemMs;
+              structuralChange = true;
+              if (sess.id === state.activeSessionId) activeTransitioned = true;
+            } else {
+              sess.status = "FINISHED";
+              sess.remainingMs = 0;
+              sess.endTimestamp = null;
+              sess.runAnchorTimestamp = null;
+              sess.actualEndTime = transitionTs;
+              sess.adjustments.push({
+                time: transitionTs,
+                stageName: curStage ? curStage.name : "",
+                text: "全部主日流程已完成"
+              });
+              structuralChange = true;
+              if (sess.id === state.activeSessionId) activeTransitioned = true;
+              break;
+            }
+          }
+
+          if (sess.status === "RUNNING" && sess.endTimestamp) {
+            sess.remainingMs = Math.max(0, sess.endTimestamp - now);
+          }
+        }
+
+        if (structuralChange) {
+          saveState();
+          renderSessionBarStructure();
+          renderActiveSessionFullStructure();
+          if (activeTransitioned) triggerStageFlash();
+        }
+      }
+
+      // Unified non-destructive stage switcher: preserves elapsedMs & remainingMs of BOTH stages
+      function switchToStageIndex(sess, targetIdx, reasonPrefix = "切換至") {
+        if (!sess || sess.status === "ARCHIVED") return;
+        if (targetIdx < 0 || targetIdx >= sess.stages.length || targetIdx === sess.currentStageIndex) return;
+
+        const now = Date.now();
+        const fromIdx = sess.currentStageIndex;
+        const fromStage = sess.stages[fromIdx];
+        const targetStage = sess.stages[targetIdx];
+        const wasRunning = sess.status === "RUNNING";
+
+        if (wasRunning) {
+          commitRunningStageProgress(sess, now);
+          if (fromStage && fromStage.remainingMs > 0 && targetIdx > fromIdx) {
+            fromStage.switchedEarly = true;
+          }
+        } else if (sess.status === "PAUSED" && fromStage) {
+          fromStage.remainingMs = sess.pausedRemainingMs !== null ? sess.pausedRemainingMs : fromStage.remainingMs;
+          if (fromStage.remainingMs > 0 && targetIdx > fromIdx) {
+            fromStage.switchedEarly = true;
+          }
+        }
+
+        sess.currentStageIndex = targetIdx;
+        const targetRemMs = safeNum(targetStage.remainingMs, 0, 0);
+        sess.remainingMs = targetRemMs;
+
+        let autoPausedBecauseZero = false;
+
+        if (sess.status === "FINISHED") {
+          sess.status = "PAUSED";
+          sess.actualEndTime = null;
+          sess.pausedRemainingMs = targetRemMs;
+          sess.endTimestamp = null;
+          sess.runAnchorTimestamp = null;
+          if (targetRemMs === 0) autoPausedBecauseZero = true;
+        } else if (wasRunning) {
+          if (targetRemMs > 0) {
+            if (!targetStage.actualStartTime) targetStage.actualStartTime = now;
+            sess.runAnchorTimestamp = now;
+            sess.endTimestamp = now + targetRemMs;
+            sess.pausedRemainingMs = null;
+          } else {
+            sess.status = "PAUSED";
+            sess.pausedRemainingMs = 0;
+            sess.endTimestamp = null;
+            sess.runAnchorTimestamp = null;
+            autoPausedBecauseZero = true;
+          }
+        } else if (sess.status === "PAUSED") {
+          sess.pausedRemainingMs = targetRemMs;
+          sess.endTimestamp = null;
+          sess.runAnchorTimestamp = null;
+        }
+
+        sess.adjustments.push({
+          time: now,
+          stageName: targetStage.name,
+          text: `${reasonPrefix}「${targetStage.name}」（進度 ${formatElapsedMsToMMSS(targetStage.elapsedMs)} / ${formatMMSS(targetStage.duration)}，剩餘 ${formatMsToMMSS(targetRemMs)}）`
+        });
+
+        saveState();
+        renderSessionBarStructure();
+        renderActiveSessionFullStructure();
+        updateLiveTickUI();
+        triggerStageFlash();
+
+        if (autoPausedBecauseZero) {
+          showToast(`「${targetStage.name}」剩餘 00:00，已自動暫停並保留進度（可檢視或加時）`, "warn");
+        }
+      }
+
+      function nextStageManual(sess) {
+        if (!sess || sess.status === "ARCHIVED" || sess.status === "FINISHED") return;
+        if (sess.currentStageIndex + 1 >= sess.stages.length) {
+          showToast("目前已經是最後一個階段", "warn");
+          return;
+        }
+        switchToStageIndex(sess, sess.currentStageIndex + 1, "手動切換下一階段");
+      }
+
+      function prevStageManual(sess) {
+        if (!sess || sess.status === "ARCHIVED") return;
+        if (sess.currentStageIndex <= 0) {
+          showToast("目前已經是第一個階段", "warn");
+          return;
+        }
+        switchToStageIndex(sess, sess.currentStageIndex - 1, "手動切回上一階段");
+      }
+
+      function executeResetCurrentStage(sess) {
+        const now = Date.now();
+        const st = sess.stages[sess.currentStageIndex];
+        if (!st) return;
+
+        const durMs = st.duration * 1000;
+        st.elapsedMs = 0;
+        st.remainingMs = durMs;
+        st.actualStartTime = sess.status === "RUNNING" ? now : null;
+        st.actualEndTime = null;
+        st.completed = false;
+        st.switchedEarly = false;
+        st.adjustments = [];
+        st.adjustmentsSec = 0;
+        sess.remainingMs = durMs;
+
+        if (sess.status === "RUNNING") {
+          sess.runAnchorTimestamp = now;
+          sess.endTimestamp = now + durMs;
+        } else if (sess.status === "PAUSED") {
+          sess.pausedRemainingMs = durMs;
+        } else if (sess.status === "FINISHED") {
+          sess.status = "PAUSED";
+          sess.pausedRemainingMs = durMs;
+          sess.actualEndTime = null;
+        }
+
+        sess.adjustments.push({
+          time: now,
+          stageName: st.name,
+          text: `重設此環節（歸零恢復 ${formatMMSS(st.duration)}）`
+        });
+
+        saveState();
+        renderSessionBarStructure();
+        renderActiveSessionFullStructure();
+        updateLiveTickUI();
+        showToast(`已重設「${st.name}」的進度與倒數時間`);
+      }
+
+      function promptResetCurrentStage(sess) {
+        if (!sess || sess.status === "ARCHIVED") return;
+        const idx = sess.currentStageIndex;
+        const st = sess.stages[idx];
+        if (!st) return;
+        const liveElapsedMs = getStageLiveElapsedMs(sess, idx, Date.now());
+
+        if (liveElapsedMs > 0) {
+          openConfirmModal({
+            title: "重設此環節",
+            bodyHtml: `「<strong>${escapeHtml(st.name)}</strong>」目前進度為 <strong class="tabular">${formatElapsedMsToMMSS(liveElapsedMs)} / ${formatMMSS(st.duration)}</strong>。<br>確定要將此環節歸零並恢復完整倒數嗎？<br><span style="font-size:0.82rem; color:var(--text-muted);">不影響其他環節已保留的時間。</span>`,
+            confirmText: "確定重設此環節",
+            confirmClass: "btn-amber",
+            onConfirm: () => executeResetCurrentStage(sess)
+          });
+        } else {
+          executeResetCurrentStage(sess);
+        }
+      }
+
+      function resetSessionProgress(sess) {
+        if (!sess) return;
+        sess.status = "READY";
+        sess.archived = false;
+        sess.endedEarly = false;
+        sess.currentStageIndex = 0;
+        sess.stages.forEach(st => {
+          st.elapsedMs = 0;
+          st.remainingMs = st.duration * 1000;
+          st.actualStartTime = null;
+          st.actualEndTime = null;
+          st.adjustments = [];
+          st.adjustmentsSec = 0;
+          st.completed = false;
+          st.switchedEarly = false;
+        });
+        sess.remainingMs = sess.stages.length ? sess.stages[0].remainingMs : 0;
+        sess.endTimestamp = null;
+        sess.runAnchorTimestamp = null;
+        sess.pausedRemainingMs = null;
+        sess.actualStartTime = null;
+        sess.actualEndTime = null;
+        sess.archiveTime = null;
+        sess.adjustments = [];
+        saveState();
+        renderSessionBarStructure();
+        renderActiveSessionFullStructure();
+        updateLiveTickUI();
+      }
+
+      function promptResetSession(sess) {
+        if (!sess) return;
+        if (sess.status === "READY" && !sess.stages.some(st => st.elapsedMs > 0 || st.remainingMs !== st.duration * 1000)) {
+          showToast("本場目前已在初始準備狀態", "warn");
+          return;
+        }
+        const isArchived = sess.status === "ARCHIVED";
+        openConfirmModal({
+          title: isArchived ? "重設本場（開啟新一輪）" : "重設本場",
+          bodyHtml: isArchived
+            ? `確定要重設「<strong>${escapeHtml(sess.name)}</strong>」並開啟全新一輪計時嗎？<br><span style="font-size:0.84rem; color:var(--text-muted);">已封存至歷史紀錄的資料將永久保留不受影響。</span>`
+            : `確定要將「<strong>${escapeHtml(sess.name)}</strong>」所有環節重設回第一階段嗎？<br><span style="font-size:0.84rem; color:var(--text-muted);">此動作僅重設計時器，不影響任何流程範本。</span>`,
+          confirmText: "確定重設本場",
+          confirmClass: isArchived ? "btn-emerald" : "btn-amber",
+          onConfirm: () => {
+            resetSessionProgress(sess);
+            showToast(`已重設「${sess.name}」`);
+          }
+        });
+      }
+
+      // =====================================================================
+      // 5B. FLEXIBLE TIME ADJUSTMENT (Synchronously updates elapsedMs & remainingMs)
+      //     Works across READY, PAUSED, RUNNING, and FINISHED states
+      // =====================================================================
+      function applyTargetRemainingMs(sess, targetRemainingMs, modeLabel = "微調") {
+        if (!sess || sess.status === "ARCHIVED" || sess.archived) return;
+        const curStage = sess.stages[sess.currentStageIndex];
+        if (!curStage) return;
+
+        const now = Date.now();
+
+        // 1. If RUNNING, settle live elapsed delta up to now before adjusting
+        if (sess.status === "RUNNING") {
+          commitRunningStageProgress(sess, now);
+        }
+
+        const plannedMs = curStage.duration * 1000;
+        const oldRem = (sess.status === "PAUSED" && sess.pausedRemainingMs !== null)
+          ? safeNum(sess.pausedRemainingMs, 0, 0)
+          : safeNum(curStage.remainingMs, 0, 0);
+        const oldElapsed = safeNum(curStage.elapsedMs, 0, 0);
+        const newRem = Math.max(0, safeNum(targetRemainingMs, 0, 0));
+        const actualDelta = newRem - oldRem;
+
+        if (actualDelta === 0) {
+          updateLiveTickUI();
+          return;
+        }
+
+        // 2. Synchronously update stage.elapsedMs with exact unwind semantics
+        if (actualDelta > 0) {
+          curStage.elapsedMs = Math.max(0, oldElapsed - actualDelta);
+        } else {
+          const decrease = -actualDelta;
+          if (oldElapsed === 0 && oldRem > plannedMs) {
+            const extraAbovePlanned = oldRem - plannedMs;
+            const elapsedGain = Math.max(0, decrease - extraAbovePlanned);
+            curStage.elapsedMs = oldElapsed + elapsedGain;
+          } else {
+            curStage.elapsedMs = oldElapsed + decrease;
+          }
+        }
+
+        // 3. Apply new remainingMs and synchronize session timing state
+        curStage.remainingMs = newRem;
+        sess.remainingMs = newRem;
+
+        let structuralChanged = false;
+
+        if (newRem > 0) {
+          curStage.completed = false;
+          if (sess.status === "FINISHED") {
+            sess.status = "PAUSED";
+            sess.pausedRemainingMs = newRem;
+            sess.actualEndTime = null;
+            structuralChanged = true;
+          }
+        }
+
+        if (sess.status === "RUNNING") {
+          sess.runAnchorTimestamp = now;
+          sess.endTimestamp = now + newRem;
+        } else if (sess.status === "PAUSED") {
+          sess.pausedRemainingMs = newRem;
+        }
+
+        // 4. Record adjustment logs
+        const appliedDeltaSec = Math.round(actualDelta / 1000);
+        const sign = appliedDeltaSec >= 0 ? "+" : "";
+        curStage.adjustments = Array.isArray(curStage.adjustments) ? curStage.adjustments : [];
+        curStage.adjustments.push({
+          time: now,
+          deltaSec: appliedDeltaSec,
+          remainingAfterMs: newRem,
+          elapsedAfterMs: curStage.elapsedMs
+        });
+        curStage.adjustmentsSec = safeNum(curStage.adjustmentsSec, 0) + appliedDeltaSec;
+
+        sess.adjustments.push({
+          time: now,
+          stageName: curStage.name,
+          text: `${modeLabel} ${sign}${appliedDeltaSec} 秒（${formatElapsedMsToMMSS(curStage.elapsedMs)} / ${formatMMSS(curStage.duration)}，剩餘 ${formatMsToMMSS(newRem)}）`
+        });
+
+        // 5. Persist and immediately reflect in UI
+        saveState();
+
+        if (sess.status === "RUNNING" && newRem === 0) {
+          tickAllRunningSessions();
+        } else if (structuralChanged) {
+          renderSessionBarStructure();
+          renderActiveSessionFullStructure();
+        }
+
+        updateLiveTickUI();
+      }
+
+      function adjustCurrentTimeBySeconds(sess, deltaSec) {
+        if (!sess || sess.status === "ARCHIVED" || sess.archived) return;
+        const delta = Math.round(safeNum(deltaSec, 0));
+        if (delta === 0) return;
+
+        const now = Date.now();
+        if (sess.status === "RUNNING") {
+          commitRunningStageProgress(sess, now);
+        }
+        const curStage = sess.stages[sess.currentStageIndex];
+        if (!curStage) return;
+
+        const baseRem = (sess.status === "PAUSED" && sess.pausedRemainingMs !== null)
+          ? safeNum(sess.pausedRemainingMs, 0, 0)
+          : safeNum(curStage.remainingMs, 0, 0);
+
+        applyTargetRemainingMs(sess, Math.max(0, baseRem + delta * 1000), "微調剩餘時間");
+      }
+
+      function setDirectRemainingTime(sess, mmssStr) {
+        if (!sess || sess.status === "ARCHIVED" || sess.archived) return;
+        const match = String(mmssStr || "").trim().match(/^(\d{1,3}):([0-5]\d)$/);
+        if (!match) {
+          showToast("格式錯誤，請輸入 MM:SS（例如 04:32）", "error");
+          return;
+        }
+        const targetSec = parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
+        applyTargetRemainingMs(sess, targetSec * 1000, "直接設定剩餘時間");
+        showToast(`剩餘時間已直接設定為 ${formatMMSS(targetSec)}`);
+      }
+
+      // =====================================================================
+      // 6. END SESSION & ARCHIVING
+      // =====================================================================
+      function promptEndAndArchiveSession(sess) {
+        if (!sess || sess.status === "READY" || sess.status === "ARCHIVED") return;
+        const isIncomplete = sess.status !== "FINISHED";
+        const bodyHtml = isIncomplete
+          ? `<p style="color:#fbbf24; font-weight:700; margin-bottom:8px;">目前流程尚未全部完成，確定要結束並封存本場嗎？</p>
+             <p>封存後將立即停止倒數並鎖定場次，歷史紀錄將標記為「<strong>提前結束</strong>」。</p>`
+          : `<p>確定要正式結束並封存「<strong>${escapeHtml(sess.name)}</strong>」嗎？</p>
+             <p style="margin-top:6px;">封存後將永久保存所有環節執行明細，狀態標記為「<strong>已完成</strong>」。</p>`;
+
+        openConfirmModal({
+          title: "結束本場並封存",
+          bodyHtml,
+          confirmText: "確定結束並封存",
+          confirmClass: "btn-rose",
+          onConfirm: () => executeArchiveSession(sess, isIncomplete)
+        });
+      }
+
+      function executeArchiveSession(sess, isEarlyEnd) {
+        const now = Date.now();
+        if (sess.status === "RUNNING") {
+          commitRunningStageProgress(sess, now);
+        }
+
+        const actualStartTime = sess.actualStartTime || now;
+        const actualEndTime = sess.actualEndTime || now;
+        const plannedDurationSec = getTotalStagesDuration(sess.stages);
+        const totalStageElapsedSec = sess.stages.reduce((sum, st) => sum + Math.round(safeNum(st.elapsedMs, 0, 0) / 1000), 0);
+        const actualDurationSec = totalStageElapsedSec > 0
+          ? totalStageElapsedSec
+          : Math.max(0, Math.round((actualEndTime - actualStartTime) / 1000));
+        const projectedEndTime = actualStartTime + plannedDurationSec * 1000;
+
+        const stagesSnapshot = sess.stages.map((st, idx) => {
+          const actualSec = Math.round(safeNum(st.elapsedMs, 0, 0) / 1000);
+          return {
+            index: idx + 1,
+            name: st.name,
+            plannedSec: st.duration,
+            actualStart: st.actualStartTime || null,
+            actualEnd: st.actualEndTime || null,
+            actualSec,
+            adjustmentsSec: safeNum(st.adjustmentsSec, 0),
+            earlySwitch: Boolean(st.switchedEarly),
+            overtime: safeNum(st.elapsedMs, 0, 0) > st.duration * 1000
+          };
+        });
+
+        const historyEntry = {
+          id: uid("hist"),
+          date: getTwDateString(actualStartTime),
+          sessionName: sess.name,
+          status: isEarlyEnd ? "提前結束" : "已完成",
+          scheduledStart: sess.scheduledStart,
+          actualStartTime,
+          projectedEndTime,
+          actualEndTime,
+          archiveTime: now,
+          plannedDurationSec,
+          actualDurationSec,
+          stages: stagesSnapshot,
+          logs: deepClone(sess.adjustments) || [],
+          notes: "",
+          modified: false,
+          modifiedAt: null
+        };
+
+        state.history.unshift(historyEntry);
+        sess.status = "ARCHIVED";
+        sess.archived = true;
+        sess.endedEarly = isEarlyEnd;
+        sess.endTimestamp = null;
+        sess.runAnchorTimestamp = null;
+        sess.actualEndTime = actualEndTime;
+        sess.archiveTime = now;
+        saveState();
+
+        renderSessionBarStructure();
+        renderActiveSessionFullStructure();
+        updateLiveTickUI();
+        renderHistoryView();
+        showToast(`「${sess.name}」已封存至歷史紀錄`);
+      }
+
+      // =====================================================================
+      // 7. SESSION SWITCHING (Event Delegation — Always Responsive)
+      // =====================================================================
+      function switchToSession(sessionId) {
+        if (!sessionId || sessionId === state.activeSessionId) return;
+        const target = state.sessions.find(s => s.id === sessionId);
+        if (!target) return;
+
+        const executeSwitch = () => {
+          state.activeSessionId = target.id;
+          saveState();
+          renderSessionBarStructure();
+          renderActiveSessionFullStructure();
+          updateLiveTickUI();
+          if (activeTab === "templates") {
+            if (editorMode === "session") loadSessionIntoEditor();
+            else renderFlowSidebar();
+          }
+          showToast(`已切換至「${target.name}」`);
+        };
+
+        if (activeTab === "templates" && editorMode === "session" && editorDirty) {
+          openConfirmModal({
+            title: "尚未儲存本場流程修改",
+            bodyHtml: "目前的「本場流程」有尚未儲存的修改，切換場次將會捨棄編輯中的草稿，確定繼續嗎？",
+            confirmText: "捨棄並切換",
+            confirmClass: "btn-amber",
+            onConfirm: () => {
+              setEditorDirty(false);
+              executeSwitch();
+            }
+          });
+          return;
+        }
+
+        executeSwitch();
+      }
+
+      // =====================================================================
+      // 8. STRUCTURAL RENDERING (Called ONLY on state/stage/session changes)
+      // =====================================================================
+      function getStatusMeta(status) {
+        switch (status) {
+          case "RUNNING": return { text: "進行中", full: "進行中 · LIVE", badgeCls: "badge-running", dotCls: "running" };
+          case "PAUSED": return { text: "已暫停", full: "已暫停", badgeCls: "badge-paused", dotCls: "paused" };
+          case "FINISHED": return { text: "已完成", full: "已完成", badgeCls: "badge-finished", dotCls: "finished" };
+          case "ARCHIVED": return { text: "已封存", full: "已封存", badgeCls: "badge-archived", dotCls: "archived" };
+          default: return { text: "尚未開始", full: "尚未開始", badgeCls: "badge-ready", dotCls: "" };
+        }
+      }
+
+      function renderSessionBarStructure() {
+        const container = document.getElementById("sessionTabsContainer");
+        if (!container) return;
+        container.innerHTML = "";
+
+        state.sessions.forEach(sess => {
+          const isActive = sess.id === state.activeSessionId;
+          const stMeta = getStatusMeta(sess.status);
+          const remMs = getStageLiveRemainingMs(sess, sess.currentStageIndex, Date.now());
+
+          const pill = document.createElement("div");
+          pill.className = `session-pill ${isActive ? "active" : ""}`;
+          pill.setAttribute("role", "button");
+          pill.setAttribute("tabindex", "0");
+          pill.dataset.sessionId = sess.id;
+
+          pill.innerHTML = `
+            <div class="session-pill-main">
+              <span class="status-dot ${stMeta.dotCls}"></span>
+              <span class="session-pill-name">${escapeHtml(sess.name)}</span>
+              <span class="session-pill-time tabular">${escapeHtml(sess.scheduledStart)}</span>
+              <span class="badge ${stMeta.badgeCls}" data-session-badge="${escapeHtml(sess.id)}">${stMeta.text}</span>
+              <span class="session-pill-live-timer tabular" data-session-timer="${escapeHtml(sess.id)}">${formatMsToMMSS(remMs)}</span>
+            </div>
+            <div class="session-pill-tools">
+              <button type="button" class="icon-mini-btn" data-session-action="edit" data-target-session="${escapeHtml(sess.id)}" title="編輯場次">✎</button>
+              <button type="button" class="icon-mini-btn danger" data-session-action="delete" data-target-session="${escapeHtml(sess.id)}" title="刪除場次">✕</button>
+            </div>
+          `;
+          container.appendChild(pill);
+        });
+      }
+
+      function renderActiveSessionFullStructure() {
+        const sess = getActiveSession();
+        const stMeta = getStatusMeta(sess.status);
+
+        const dot = document.getElementById("headerStatusDot");
+        if (dot) dot.className = `status-dot ${stMeta.dotCls}`;
+        const headerText = document.getElementById("headerSessionText");
+        if (headerText) headerText.textContent = `${sess.name} · ${stMeta.full}`;
+
+        const archBanner = document.getElementById("archivedBanner");
+        if (archBanner) archBanner.classList.toggle("show", sess.status === "ARCHIVED");
+
+        const curStage = sess.stages[sess.currentStageIndex] || { name: "無環節", duration: 0, remainingMs: 0 };
+        const nextStage = sess.stages[sess.currentStageIndex + 1] || null;
+
+        const curNameEl = document.getElementById("currentStageName");
+        if (curNameEl) curNameEl.textContent = curStage.name;
+
+        const heroDurEl = document.getElementById("heroDurationPart");
+        if (heroDurEl) heroDurEl.textContent = formatMMSS(curStage.duration);
+
+        const badgeEl = document.getElementById("liveStatusBadge");
+        if (badgeEl) {
+          badgeEl.className = `badge ${stMeta.badgeCls}`;
+          badgeEl.textContent = stMeta.full;
+        }
+
+        const idxEl = document.getElementById("stageIndexText");
+        if (idxEl) idxEl.textContent = `階段 ${sess.currentStageIndex + 1} / ${sess.stages.length}`;
+
+        const nextNameEl = document.getElementById("nextStageName");
+        if (nextNameEl) nextNameEl.textContent = nextStage ? nextStage.name : "最後階段（結束）";
+
+        const nextDurEl = document.getElementById("nextStageDur");
+        if (nextDurEl) nextDurEl.textContent = nextStage ? formatMMSS(nextStage.duration) : "--:--";
+
+        const startInput = document.getElementById("inlineScheduledStart");
+        if (startInput && document.activeElement !== startInput) {
+          startInput.value = sess.scheduledStart;
+        }
+
+        const totalPlannedEl = document.getElementById("metricTotalPlanned");
+        if (totalPlannedEl) totalPlannedEl.textContent = formatMMSS(getTotalStagesDuration(sess.stages));
+
+        // Update playback button states
+        const isArchived = sess.status === "ARCHIVED";
+        const btnStartPause = document.getElementById("btnStartPause");
+        const projBtnStartPause = document.getElementById("projBtnStartPause");
+
+        if (sess.status === "RUNNING") {
+          if (btnStartPause) { btnStartPause.textContent = "⏸ 暫停"; btnStartPause.className = "btn btn-lg btn-amber"; }
+          if (projBtnStartPause) { projBtnStartPause.textContent = "⏸ 暫停"; projBtnStartPause.className = "btn btn-amber"; }
+        } else if (sess.status === "PAUSED") {
+          if (btnStartPause) { btnStartPause.textContent = "▶ 繼續"; btnStartPause.className = "btn btn-lg btn-emerald"; }
+          if (projBtnStartPause) { projBtnStartPause.textContent = "▶ 繼續"; projBtnStartPause.className = "btn btn-emerald"; }
+        } else {
+          if (btnStartPause) { btnStartPause.textContent = "▶ 開始"; btnStartPause.className = "btn btn-lg btn-emerald"; }
+          if (projBtnStartPause) { projBtnStartPause.textContent = "▶ 開始"; projBtnStartPause.className = "btn btn-emerald"; }
+        }
+
+        const disableStart = isArchived || sess.status === "FINISHED";
+        const disablePrev = isArchived || sess.currentStageIndex <= 0;
+        const disableNext = isArchived || sess.status === "FINISHED" || sess.currentStageIndex >= sess.stages.length - 1;
+
+        if (btnStartPause) btnStartPause.disabled = disableStart;
+        if (projBtnStartPause) projBtnStartPause.disabled = disableStart;
+
+        const btnPrev = document.getElementById("btnPrevStage");
+        if (btnPrev) btnPrev.disabled = disablePrev;
+        const projPrev = document.getElementById("projBtnPrev");
+        if (projPrev) projPrev.disabled = disablePrev;
+
+        const btnNext = document.getElementById("btnNextStage");
+        if (btnNext) btnNext.disabled = disableNext;
+        const projNext = document.getElementById("projBtnNext");
+        if (projNext) projNext.disabled = disableNext;
+
+        const btnRestart = document.getElementById("btnRestartStage");
+        if (btnRestart) btnRestart.disabled = isArchived;
+
+        const btnReset = document.getElementById("btnResetSession");
+        if (btnReset) btnReset.disabled = false;
+
+        const btnEnd = document.getElementById("btnEndSession");
+        if (btnEnd) btnEnd.disabled = isArchived || sess.status === "READY";
+
+        // Flexible adjustments are enabled in READY, PAUSED, RUNNING, and FINISHED (disabled only when ARCHIVED)
+        document.querySelectorAll("[data-adj], #btnCustomSub, #btnCustomAdd, #btnApplyDirectTime").forEach(b => {
+          b.disabled = isArchived;
+        });
+
+        // Build Timeline Structure (NEVER rebuilt during 200ms tick)
+        const list = document.getElementById("timelineList");
+        if (!list) return;
+        list.innerHTML = "";
+
+        sess.stages.forEach((st, idx) => {
+          const isCurrent = idx === sess.currentStageIndex && sess.status !== "FINISHED" && sess.status !== "ARCHIVED";
+          const isCompleted = !isCurrent && (sess.status === "FINISHED" || sess.status === "ARCHIVED" || (st.remainingMs === 0 && (st.elapsedMs > 0 || st.completed)));
+          const hasPartialProgress = !isCurrent && !isCompleted && (st.elapsedMs > 0);
+
+          const item = document.createElement("div");
+          item.className = `timeline-item ${isCompleted ? "is-done" : ""} ${isCurrent ? "is-current" : ""}`;
+          item.dataset.stageIndex = String(idx);
+
+          let statusBadge;
+          if (isCurrent) {
+            if (sess.status === "RUNNING") statusBadge = `<span class="badge badge-running">進行中 NOW</span>`;
+            else if (sess.status === "PAUSED") statusBadge = `<span class="badge badge-paused">已暫停</span>`;
+            else statusBadge = `<span class="badge badge-finished">準備中</span>`;
+          } else if (isCompleted) {
+            statusBadge = `<span class="badge badge-ready">已完成</span>`;
+          } else if (hasPartialProgress) {
+            statusBadge = `<span class="badge badge-paused">保留進度</span>`;
+          } else {
+            statusBadge = `<span class="badge badge-ready" style="opacity:0.7;">待開始</span>`;
+          }
+
+          item.innerHTML = `
+            <div class="timeline-idx">${String(idx + 1).padStart(2, "0")}</div>
+            <div>
+              <div class="timeline-name">${escapeHtml(st.name)}</div>
+              <div class="timeline-window tabular" data-timeline-window="${idx}">--:--:-- – --:--:--</div>
+            </div>
+            <div class="timeline-right">
+              <div class="timeline-ratio-line">
+                <span class="timeline-ratio tabular" data-timeline-ratio="${idx}"><span class="timeline-elapsed-val" data-timeline-elapsed="${idx}">00:00</span><span class="timeline-ratio-sep"> / </span><span class="timeline-duration-val" data-timeline-duration="${idx}">${formatMMSS(st.duration)}</span></span>
+                <span class="timeline-overtime-tag tabular" data-timeline-overtime="${idx}">+00:00</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span class="timeline-rem-sub tabular" data-timeline-rem="${idx}">剩餘 ${formatMsToMMSS(st.remainingMs)}</span>
+                ${statusBadge}
+              </div>
+            </div>
+          `;
+          list.appendChild(item);
+        });
+      }
+
+      // =====================================================================
+      // 9. LEAF-ONLY LIVE TICK UI UPDATES (200ms loop — zero DOM rebuilds)
+      // =====================================================================
+      function updateTaiwanClock() {
+        const nowDate = new Date();
+        const timeEl = document.getElementById("twClockTime");
+        const dateEl = document.getElementById("twClockDate");
+        if (timeEl) {
+          timeEl.textContent = twTimeFmt.format(nowDate);
+        }
+        if (dateEl) {
+          const parts = twDatePartsFmt.formatToParts(nowDate);
+          const getP = (t) => (parts.find(p => p.type === t) || {}).value || "";
+          dateEl.textContent = `${getP("year")}年${getP("month")}月${getP("day")}日 ${getP("weekday")}`;
+        }
+      }
+
+      function updateLiveTickUI() {
+        const now = Date.now();
+
+        // 1. Update live countdown text inside every session pill (leaf node only)
+        state.sessions.forEach(s => {
+          const timerEl = document.querySelector(`[data-session-timer="${CSS.escape(s.id)}"]`);
+          if (timerEl) {
+            const sRemMs = getStageLiveRemainingMs(s, s.currentStageIndex, now);
+            timerEl.textContent = formatMsToMMSS(sRemMs);
+          }
+        });
+
+        // 2. Active session live metrics & countdown (only when on Console tab)
+        if (activeTab !== "live") return;
+        const sess = getActiveSession();
+        const curIdx = sess.currentStageIndex;
+        const curStage = sess.stages[curIdx] || { name: "無環節", duration: 0, elapsedMs: 0, remainingMs: 0 };
+
+        const remMs = getStageLiveRemainingMs(sess, curIdx, now);
+        const curElapsedMs = getStageLiveElapsedMs(sess, curIdx, now);
+        const stagePlannedMs = curStage.duration * 1000;
+        const curOvertimeMs = Math.max(0, curElapsedMs - stagePlannedMs);
+        const curIsOvertime = curOvertimeMs >= 1000;
+
+        const digitsEl = document.getElementById("countdownDigits");
+        if (digitsEl) digitsEl.textContent = formatMsToMMSS(remMs);
+
+        // Hero ratio pill: clean `MM:SS / MM:SS` + compact red `+MM:SS` pill on overtime
+        const heroElapsedPart = document.getElementById("heroElapsedPart");
+        if (heroElapsedPart) {
+          heroElapsedPart.textContent = formatElapsedMsToMMSS(curElapsedMs);
+          heroElapsedPart.classList.toggle("is-overtime", curIsOvertime);
+        }
+        const heroDurPart = document.getElementById("heroDurationPart");
+        if (heroDurPart) {
+          heroDurPart.textContent = formatMMSS(curStage.duration);
+        }
+        const heroRatioPill = document.getElementById("currentStageRatioPill");
+        if (heroRatioPill) {
+          heroRatioPill.classList.toggle("is-overtime", curIsOvertime);
+        }
+
+        const heroOvertimeEl = document.getElementById("currentStageOvertimeBadge");
+        if (heroOvertimeEl) {
+          if (curIsOvertime) {
+            heroOvertimeEl.textContent = `+${formatElapsedMsToMMSS(curOvertimeMs)}`;
+            heroOvertimeEl.style.display = "inline-flex";
+          } else {
+            heroOvertimeEl.style.display = "none";
+          }
+        }
+
+        // Visual-only alert styling (strictly zero audio)
+        const hero = document.getElementById("countdownHero");
+        if (hero) {
+          const thresholdMs = safeNum(state.settings && state.settings.alertThresholdSeconds, 30, 5, 600) * 1000;
+          const isRose = curIsOvertime || (sess.status === "RUNNING" && remMs === 0) || (sess.status === "PAUSED" && remMs === 0 && curElapsedMs > 0);
+          const isAmber = sess.status === "RUNNING" && !isRose && remMs <= thresholdMs;
+          hero.classList.toggle("alert-rose", isRose);
+          hero.classList.toggle("alert-amber", isAmber);
+        }
+
+        // Current stage progress bar
+        const stagePct = stagePlannedMs > 0 ? Math.min(100, Math.round((curElapsedMs / stagePlannedMs) * 100)) : 0;
+        const stageFillEl = document.getElementById("stageProgressFill");
+        if (stageFillEl) stageFillEl.style.width = `${stagePct}%`;
+
+        const stageProgTextEl = document.getElementById("stageProgressText");
+        if (stageProgTextEl) stageProgTextEl.textContent = `已進行 ${stagePct}%`;
+
+        // Whole-service timing metrics
+        let totalElapsedMs = 0;
+        let downstreamRemainingMs = 0;
+        sess.stages.forEach((st, idx) => {
+          totalElapsedMs += getStageLiveElapsedMs(sess, idx, now);
+          if (idx > curIdx) {
+            downstreamRemainingMs += getStageLiveRemainingMs(sess, idx, now);
+          }
+        });
+
+        const totalRemainingMs = (sess.status === "FINISHED" || sess.status === "ARCHIVED")
+          ? 0
+          : remMs + downstreamRemainingMs;
+
+        let projectedEndTs;
+        if (sess.status === "READY") {
+          projectedEndTs = parseScheduledStartToTodayMs(sess.scheduledStart) + totalRemainingMs;
+        } else if (sess.status === "FINISHED" || sess.status === "ARCHIVED") {
+          projectedEndTs = sess.actualEndTime || now;
+        } else {
+          projectedEndTs = now + totalRemainingMs;
+        }
+
+        const denomMs = totalElapsedMs + totalRemainingMs;
+        const servicePct = denomMs > 0 ? Math.min(100, Math.max(0, Math.round((totalElapsedMs / denomMs) * 100))) : 0;
+
+        const remTextEl = document.getElementById("serviceRemainingText");
+        if (remTextEl) remTextEl.textContent = formatMsToMMSS(totalRemainingMs);
+
+        const projBadgeEl = document.getElementById("projectedEndBadge");
+        if (projBadgeEl) projBadgeEl.textContent = `預計 ${formatTwShortTime(projectedEndTs)}`;
+
+        const actStartEl = document.getElementById("metricActualStart");
+        if (actStartEl) actStartEl.textContent = sess.actualStartTime ? formatTwClock(sess.actualStartTime) : "--:--:--";
+
+        const projEndEl = document.getElementById("metricProjectedEnd");
+        if (projEndEl) projEndEl.textContent = formatTwClock(projectedEndTs);
+
+        const totRemEl = document.getElementById("metricTotalRemaining");
+        if (totRemEl) totRemEl.textContent = formatMsToMMSS(totalRemainingMs);
+
+        const elapsedEl = document.getElementById("metricElapsed");
+        if (elapsedEl) elapsedEl.textContent = formatElapsedMsToMMSS(totalElapsedMs);
+
+        const svcPctEl = document.getElementById("serviceProgressPct");
+        if (svcPctEl) svcPctEl.textContent = `${servicePct}%`;
+
+        const svcFillEl = document.getElementById("serviceProgressFill");
+        if (svcFillEl) svcFillEl.style.width = `${servicePct}%`;
+
+        // 3. Leaf updates on Timeline rows (time windows, MM:SS / MM:SS ratio, overtime pill, remaining)
+        let cursorTs = sess.status === "READY"
+          ? parseScheduledStartToTodayMs(sess.scheduledStart)
+          : now;
+
+        sess.stages.forEach((st, idx) => {
+          const stElapsedMs = getStageLiveElapsedMs(sess, idx, now);
+          const stRemMs = getStageLiveRemainingMs(sess, idx, now);
+          const stOvertimeMs = Math.max(0, stElapsedMs - st.duration * 1000);
+          const stIsOvertime = stOvertimeMs >= 1000;
+
+          const tlElapsedEl = document.querySelector(`[data-timeline-elapsed="${idx}"]`);
+          if (tlElapsedEl) {
+            tlElapsedEl.textContent = formatElapsedMsToMMSS(stElapsedMs);
+            tlElapsedEl.classList.toggle("is-overtime", stIsOvertime);
+          }
+
+          const tlDurEl = document.querySelector(`[data-timeline-duration="${idx}"]`);
+          if (tlDurEl) {
+            tlDurEl.textContent = formatMMSS(st.duration);
+          }
+
+          const tlOvertimeEl = document.querySelector(`[data-timeline-overtime="${idx}"]`);
+          if (tlOvertimeEl) {
+            if (stIsOvertime) {
+              tlOvertimeEl.textContent = `+${formatElapsedMsToMMSS(stOvertimeMs)}`;
+              tlOvertimeEl.classList.add("show");
+            } else {
+              tlOvertimeEl.classList.remove("show");
+            }
+          }
+
+          const tlRemEl = document.querySelector(`[data-timeline-rem="${idx}"]`);
+          if (tlRemEl) {
+            tlRemEl.textContent = `剩餘 ${formatMsToMMSS(stRemMs)}`;
+          }
+
+          const winEl = document.querySelector(`[data-timeline-window="${idx}"]`);
+          if (!winEl) return;
+
+          const isCurrent = idx === curIdx && sess.status !== "FINISHED" && sess.status !== "ARCHIVED";
+
+          if (sess.status === "READY") {
+            const startT = cursorTs;
+            const endT = startT + stRemMs;
+            winEl.textContent = `${formatTwClock(startT)} – ${formatTwClock(endT)}`;
+            cursorTs = endT;
+          } else if (isCurrent) {
+            const startT = st.actualStartTime || now;
+            const endT = now + stRemMs;
+            winEl.textContent = `${formatTwClock(startT)} – ${formatTwClock(endT)}`;
+            cursorTs = endT;
+          } else if (idx < curIdx || sess.status === "FINISHED" || sess.status === "ARCHIVED") {
+            if (st.actualStartTime && st.actualEndTime) {
+              winEl.textContent = `${formatTwClock(st.actualStartTime)} – ${formatTwClock(st.actualEndTime)}`;
+            } else if (st.actualStartTime) {
+              winEl.textContent = `${formatTwClock(st.actualStartTime)} – --:--:--`;
+            } else {
+              winEl.textContent = "尚未執行";
+            }
+          } else {
+            const startT = cursorTs;
+            const endT = startT + stRemMs;
+            winEl.textContent = `${formatTwClock(startT)} – ${formatTwClock(endT)}`;
+            cursorTs = endT;
+          }
+        });
+      }
+
+      function masterTick() {
+        try {
+          updateTaiwanClock();
+          tickAllRunningSessions();
+          updateLiveTickUI();
+        } catch (err) {
+          console.error("masterTick caught error:", err);
+        }
+      }
+
+      // =====================================================================
+      // 10. FLOW & CUSTOM MULTI-TEMPLATE MANAGER
+      // =====================================================================
+      function setEditorDirty(flag) {
+        editorDirty = Boolean(flag);
+        const badge = document.getElementById("unsavedBadge");
+        if (badge) badge.style.display = editorDirty ? "inline-flex" : "none";
+        const navDot = document.getElementById("unsavedNavDot");
+        if (navDot) navDot.classList.toggle("show", editorDirty);
+      }
+
+      function guardUnsavedEditor(actionCallback) {
+        if (!editorDirty) {
+          actionCallback();
+          return;
+        }
+        openConfirmModal({
+          title: "尚未儲存修改",
+          bodyHtml: "目前的流程編輯區有尚未儲存的修改，確定要捨棄這些變更並繼續嗎？",
+          confirmText: "捨棄並繼續",
+          confirmClass: "btn-amber",
+          onConfirm: () => {
+            setEditorDirty(false);
+            actionCallback();
+          }
+        });
+      }
+
+      function loadSessionIntoEditor() {
+        const sess = getActiveSession();
+        editorMode = "session";
+        editorDraftStages = deepClone(sess.stages) || [];
+        editorDraftTemplateName = "";
+        setEditorDirty(false);
+        renderFlowSidebar();
+        renderEditorWorkspace();
+      }
+
+      function loadTemplateIntoEditor(tplId) {
+        const tpl = getTemplateById(tplId) || state.templates[0];
+        if (!tpl) return;
+        editorMode = "template";
+        selectedTemplateId = tpl.id;
+        editorDraftStages = deepClone(tpl.stages) || [];
+        editorDraftTemplateName = tpl.name;
+        setEditorDirty(false);
+        renderFlowSidebar();
+        renderEditorWorkspace();
+      }
+
+      function renderFlowSidebar() {
+        const sess = getActiveSession();
+        const sessBtn = document.getElementById("btnSelectSessionEditor");
+        if (sessBtn) sessBtn.classList.toggle("active-session", editorMode === "session");
+
+        const sideName = document.getElementById("sidebarSessionName");
+        if (sideName) sideName.textContent = sess.name;
+        const sideMeta = document.getElementById("sidebarSessionMeta");
+        if (sideMeta) sideMeta.textContent = `${sess.stages.length} 環節 · ${formatMMSS(getTotalStagesDuration(sess.stages))}`;
+
+        const listEl = document.getElementById("templateSidebarList");
+        if (listEl) {
+          listEl.innerHTML = "";
+          state.templates.forEach(tpl => {
+            const isSelected = editorMode === "template" && selectedTemplateId === tpl.id;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = `flow-nav-item ${isSelected ? "active" : ""}`;
+            btn.dataset.selectTemplateId = tpl.id;
+            btn.innerHTML = `
+              <div>
+                <div class="flow-nav-title">${escapeHtml(tpl.name)}</div>
+                <div class="flow-nav-meta tabular">${tpl.stages.length} 環節 · ${formatMMSS(getTotalStagesDuration(tpl.stages))}</div>
+              </div>
+              <span class="badge ${isSelected ? "badge-finished" : "badge-ready"}">範本</span>
+            `;
+            listEl.appendChild(btn);
+          });
+        }
+
+        const loadSelect = document.getElementById("loadTemplateSelect");
+        if (loadSelect) {
+          const prevVal = loadSelect.value;
+          loadSelect.innerHTML = state.templates.map(t =>
+            `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)} (${formatMMSS(getTotalStagesDuration(t.stages))})</option>`
+          ).join("");
+          if (state.templates.some(t => t.id === prevVal)) {
+            loadSelect.value = prevVal;
+          }
+        }
+      }
+
+      function renderEditorWorkspace() {
+        const sess = getActiveSession();
+        const modeBadge = document.getElementById("editorModeBadge");
+        const sessHeader = document.getElementById("editorSessionHeaderWrap");
+        const tplHeader = document.getElementById("editorTemplateHeaderWrap");
+        const sessQuickBar = document.getElementById("sessionQuickBar");
+        const tplRightActions = document.getElementById("templateModeRightActions");
+        const saveBtn = document.getElementById("btnSaveEditor");
+
+        if (editorMode === "session") {
+          if (modeBadge) { modeBadge.textContent = "本場流程"; modeBadge.className = "badge badge-running"; }
+          if (sessHeader) sessHeader.style.display = "block";
+          if (tplHeader) tplHeader.style.display = "none";
+          if (sessQuickBar) sessQuickBar.style.display = "flex";
+          if (tplRightActions) tplRightActions.style.display = "none";
+          const heading = document.getElementById("editorSessionHeading");
+          if (heading) heading.textContent = `${sess.name} — 本場流程`;
+          if (saveBtn) saveBtn.textContent = "儲存本場流程";
+        } else {
+          if (modeBadge) { modeBadge.textContent = "自訂範本"; modeBadge.className = "badge badge-finished"; }
+          if (sessHeader) sessHeader.style.display = "none";
+          if (tplHeader) tplHeader.style.display = "flex";
+          if (sessQuickBar) sessQuickBar.style.display = "none";
+          if (tplRightActions) tplRightActions.style.display = "flex";
+          const nameInput = document.getElementById("editorTemplateNameInput");
+          if (nameInput && document.activeElement !== nameInput) {
+            nameInput.value = editorDraftTemplateName;
+          }
+          if (saveBtn) saveBtn.textContent = "儲存範本";
+        }
+
+        const tbody = document.getElementById("editorTableBody");
+        if (tbody) {
+          tbody.innerHTML = "";
+          editorDraftStages.forEach((st, idx) => {
+            const dur = Math.round(safeNum(st.duration, 60, 1));
+            const mins = Math.floor(dur / 60);
+            const secs = dur % 60;
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+              <td class="tabular" style="color:var(--text-muted); font-weight:700;">${String(idx + 1).padStart(2, "0")}</td>
+              <td><input type="text" value="${escapeHtml(st.name)}" data-field="name" data-idx="${idx}" /></td>
+              <td><input type="number" min="0" max="180" value="${mins}" data-field="min" data-idx="${idx}" /></td>
+              <td><input type="number" min="0" max="59" value="${secs}" data-field="sec" data-idx="${idx}" /></td>
+              <td>
+                <div style="display:flex; gap:5px;">
+                  <button type="button" class="btn btn-sm" data-move="up" data-idx="${idx}" ${idx === 0 ? "disabled" : ""}>↑</button>
+                  <button type="button" class="btn btn-sm" data-move="down" data-idx="${idx}" ${idx === editorDraftStages.length - 1 ? "disabled" : ""}>↓</button>
+                  <button type="button" class="btn btn-sm btn-outline-rose" data-del="${idx}" ${editorDraftStages.length <= 1 ? "disabled" : ""}>刪除</button>
+                </div>
+              </td>
+            `;
+            tbody.appendChild(tr);
+          });
+        }
+
+        const totalEl = document.getElementById("editorTotalTime");
+        if (totalEl) totalEl.textContent = formatMMSS(getTotalStagesDuration(editorDraftStages));
+      }
+
+      function saveActiveEditor() {
+        if (editorDraftStages.length === 0) {
+          showToast("至少需保留一個環節", "error");
+          return;
+        }
+        const cleanedStages = sanitizeTemplateStages(editorDraftStages);
+
+        if (editorMode === "session") {
+          const sess = getActiveSession();
+          if (sess.status === "ARCHIVED") {
+            showToast("目前場次已封存鎖定，請先重設本場再編輯流程", "warn");
+            return;
+          }
+          const now = Date.now();
+          if (sess.status === "RUNNING") {
+            commitRunningStageProgress(sess, now);
+          }
+
+          const existingById = new Map(sess.stages.map(s => [s.id, s]));
+          sess.stages = cleanedStages.map((st, idx) => {
+            const prev = existingById.get(st.id);
+            if (prev) {
+              const updated = { ...prev, name: st.name, duration: st.duration };
+              if (safeNum(updated.elapsedMs, 0, 0) === 0 && !updated.actualStartTime) {
+                updated.remainingMs = st.duration * 1000;
+              }
+              return updated;
+            }
+            return createStageRuntime({ ...st, elapsedMs: 0, remainingMs: st.duration * 1000 }, idx);
+          });
+
+          if (sess.currentStageIndex >= sess.stages.length) {
+            sess.currentStageIndex = 0;
+          }
+          const curStage = sess.stages[sess.currentStageIndex];
+          sess.remainingMs = curStage.remainingMs;
+          if (sess.status === "RUNNING") {
+            sess.runAnchorTimestamp = now;
+            sess.endTimestamp = now + curStage.remainingMs;
+          } else if (sess.status === "PAUSED") {
+            sess.pausedRemainingMs = curStage.remainingMs;
+          }
+
+          saveState();
+          setEditorDirty(false);
+          renderFlowSidebar();
+          renderActiveSessionFullStructure();
+          updateLiveTickUI();
+          showToast(`已儲存「${sess.name}」的本場流程`);
+          return;
+        }
+
+        const nameInput = document.getElementById("editorTemplateNameInput");
+        const newName = nameInput ? nameInput.value.trim() : editorDraftTemplateName.trim();
+        if (!newName) {
+          showToast("範本名稱不可為空白", "error");
+          return;
+        }
+        const tpl = getTemplateById(selectedTemplateId);
+        if (!tpl) return;
+
+        openConfirmModal({
+          title: "儲存範本變更",
+          bodyHtml: `確定要儲存並更新範本「<strong>${escapeHtml(newName)}</strong>」嗎？<br><span style="font-size:0.84rem; color:var(--text-muted);">修改範本不會影響正在進行中的場次倒數。</span>`,
+          confirmText: "確定儲存",
+          confirmClass: "btn-emerald",
+          onConfirm: () => {
+            tpl.name = newName;
+            tpl.stages = cleanedStages;
+            editorDraftTemplateName = newName;
+            editorDraftStages = deepClone(cleanedStages) || [];
+            saveState();
+            setEditorDirty(false);
+            renderFlowSidebar();
+            renderEditorWorkspace();
+            showToast(`已儲存範本「${newName}」`);
+          }
+        });
+      }
+
+      function applyTemplateStagesToActiveSession(templateName, stagesToApply) {
+        const sess = getActiveSession();
+        if (sess.status === "ARCHIVED") {
+          showToast("目前場次已封存鎖定，請先點選「重設本場」", "error");
+          return;
+        }
+
+        const warnRunning = (sess.status === "RUNNING" || sess.status === "PAUSED")
+          ? `<p style="color:#fbbf24; margin-top:8px;">提醒：本場目前正在進行或暫停中，套用範本將重設本場計時至第一環節。</p>`
+          : "";
+        const warnDirty = (editorMode === "session" && editorDirty)
+          ? `<p style="color:#fbbf24; margin-top:8px;">提醒：本場流程有尚未儲存的修改，載入後將會覆蓋。</p>`
+          : "";
+
+        openConfirmModal({
+          title: "套用範本至目前場次",
+          bodyHtml: `確定要將「<strong>${escapeHtml(templateName)}</strong>」複製套用到「<strong>${escapeHtml(sess.name)}</strong>」嗎？<br><span style="font-size:0.84rem; color:var(--text-muted);">套用後本場流程與範本各自獨立，互不連動。</span>${warnRunning}${warnDirty}`,
+          confirmText: "確定套用",
+          confirmClass: "btn-sky",
+          onConfirm: () => {
+            sess.stages = sanitizeTemplateStages(deepClone(stagesToApply)).map((s, i) =>
+              createStageRuntime({ ...s, id: uid(`st${i}`), elapsedMs: 0, remainingMs: s.duration * 1000 }, i)
+            );
+            resetSessionProgress(sess);
+            if (editorMode === "session") {
+              loadSessionIntoEditor();
+            } else {
+              renderFlowSidebar();
+            }
+            showToast(`已將「${templateName}」套用至「${sess.name}」`);
+          }
+        });
+      }
+
+      function openAddTemplateModal() {
+        const sess = getActiveSession();
+        const input = document.getElementById("newTemplateNameInput");
+        if (input) input.value = "";
+        const sel = document.getElementById("newTemplateBaseSelect");
+        if (sel) {
+          sel.innerHTML =
+            `<option value="__blank__">全新空白範本（1 個預設環節）</option>` +
+            `<option value="__session__">複製目前場次流程：${escapeHtml(sess.name)} (${formatMMSS(getTotalStagesDuration(sess.stages))})</option>` +
+            state.templates.map(t =>
+              `<option value="${escapeHtml(t.id)}">複製現有範本：${escapeHtml(t.name)} (${formatMMSS(getTotalStagesDuration(t.stages))})</option>`
+            ).join("");
+        }
+        const modal = document.getElementById("addTemplateModal");
+        if (modal) modal.classList.add("open");
+        if (input) setTimeout(() => input.focus(), 40);
+      }
+
+      function confirmAddNewTemplate() {
+        const input = document.getElementById("newTemplateNameInput");
+        const name = input ? input.value.trim() : "";
+        if (!name) {
+          showToast("請輸入新範本名稱", "error");
+          return;
+        }
+        const sel = document.getElementById("newTemplateBaseSelect");
+        const srcVal = sel ? sel.value : "__blank__";
+        let baseStages;
+        if (srcVal === "__blank__") {
+          baseStages = [{ id: uid("st"), name: "Greeting", duration: 180 }];
+        } else if (srcVal === "__session__") {
+          baseStages = deepClone(getActiveSession().stages);
+        } else {
+          const found = getTemplateById(srcVal);
+          baseStages = found ? deepClone(found.stages) : [{ id: uid("st"), name: "Greeting", duration: 180 }];
+        }
+
+        const newTpl = {
+          id: uid("tpl"),
+          name,
+          stages: sanitizeTemplateStages(baseStages).map((s, i) => ({ ...s, id: uid(`st${i}`) }))
+        };
+
+        state.templates.push(newTpl);
+        saveState();
+        const modal = document.getElementById("addTemplateModal");
+        if (modal) modal.classList.remove("open");
+        loadTemplateIntoEditor(newTpl.id);
+        showToast(`已建立新範本「${name}」`);
+      }
+
+      function promptDeleteCurrentTemplate() {
+        if (state.templates.length <= 1) {
+          showToast("至少需保留一組範本，無法刪除最後一組範本", "warn");
+          return;
+        }
+        const tpl = getTemplateById(selectedTemplateId);
+        if (!tpl) return;
+
+        openConfirmModal({
+          title: "刪除範本",
+          bodyHtml: `確定要永久刪除範本「<strong>${escapeHtml(tpl.name)}</strong>」嗎？<br><span style="font-size:0.84rem; color:var(--text-muted);">已套用此範本的各場次與歷史紀錄皆不受影響。</span>`,
+          confirmText: "確定刪除",
+          confirmClass: "btn-rose",
+          onConfirm: () => {
+            state.templates = state.templates.filter(t => t.id !== tpl.id);
+            saveState();
+            setEditorDirty(false);
+            loadTemplateIntoEditor(state.templates[0].id);
+            showToast(`已刪除範本「${tpl.name}」`);
+          }
+        });
+      }
+
+      function setSaveAsMode(mode) {
+        saveAsMode = mode;
+        const btnNew = document.getElementById("btnSaveAsModeNew");
+        const btnOw = document.getElementById("btnSaveAsModeOverwrite");
+        const newWrap = document.getElementById("saveAsNewWrap");
+        const owWrap = document.getElementById("saveAsOverwriteWrap");
+        if (btnNew) btnNew.classList.toggle("active", mode === "new");
+        if (btnOw) btnOw.classList.toggle("active", mode === "overwrite");
+        if (newWrap) newWrap.style.display = mode === "new" ? "block" : "none";
+        if (owWrap) owWrap.style.display = mode === "overwrite" ? "block" : "none";
+      }
+
+      function openSaveAsTemplateModal() {
+        if (editorDraftStages.length === 0) {
+          showToast("目前沒有可儲存的環節", "error");
+          return;
+        }
+        setSaveAsMode("new");
+        const nameInput = document.getElementById("saveAsNewNameInput");
+        if (nameInput) nameInput.value = "";
+        const sel = document.getElementById("saveAsOverwriteSelect");
+        if (sel) {
+          sel.innerHTML = state.templates.map(t =>
+            `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)} (${t.stages.length} 環節 · ${formatMMSS(getTotalStagesDuration(t.stages))})</option>`
+          ).join("");
+        }
+        const modal = document.getElementById("saveAsTemplateModal");
+        if (modal) modal.classList.add("open");
+        if (nameInput) setTimeout(() => nameInput.focus(), 40);
+      }
+
+      function confirmSaveSessionAsTemplate() {
+        const cleanedStages = sanitizeTemplateStages(editorDraftStages).map((s, i) => ({ ...s, id: uid(`st${i}`) }));
+        const modal = document.getElementById("saveAsTemplateModal");
+
+        if (saveAsMode === "new") {
+          const input = document.getElementById("saveAsNewNameInput");
+          const name = input ? input.value.trim() : "";
+          if (!name) {
+            showToast("請輸入新範本名稱", "error");
+            return;
+          }
+          state.templates.push({ id: uid("tpl"), name, stages: cleanedStages });
+          saveState();
+          if (modal) modal.classList.remove("open");
+          renderFlowSidebar();
+          showToast(`已將本場流程另存為新範本「${name}」`);
+        } else {
+          const sel = document.getElementById("saveAsOverwriteSelect");
+          const targetTpl = sel ? getTemplateById(sel.value) : null;
+          if (!targetTpl) return;
+          if (modal) modal.classList.remove("open");
+          openConfirmModal({
+            title: "確認覆蓋現有範本",
+            bodyHtml: `確定要用目前本場流程覆蓋範本「<strong>${escapeHtml(targetTpl.name)}</strong>」嗎？`,
+            confirmText: "確定覆蓋",
+            confirmClass: "btn-amber",
+            onConfirm: () => {
+              targetTpl.stages = cleanedStages;
+              saveState();
+              renderFlowSidebar();
+              showToast(`已覆蓋更新範本「${targetTpl.name}」`);
+            }
+          });
+        }
+      }
+
+      // =====================================================================
+      // 11. HISTORY VIEW, DETAILS & MANAGER CORRECTION MODAL
+      // =====================================================================
+      function isHistoryCompleted(item) {
+        return item && (item.status === "已完成" || item.status === "已封存");
+      }
+
+      function renderHistoryView() {
+        const total = state.history.length;
+        const completed = state.history.filter(isHistoryCompleted).length;
+        const early = state.history.filter(h => h.status === "提前結束").length;
+
+        const elTotal = document.getElementById("statTotalHistory");
+        const elArch = document.getElementById("statArchivedHistory");
+        const elEarly = document.getElementById("statEarlyHistory");
+        if (elTotal) elTotal.textContent = String(total);
+        if (elArch) elArch.textContent = String(completed);
+        if (elEarly) elEarly.textContent = String(early);
+
+        const sel = document.getElementById("filterSessionName");
+        if (sel) {
+          const prevVal = sel.value;
+          const names = [...new Set(state.history.map(h => h.sessionName))];
+          sel.innerHTML = `<option value="ALL">全部場次</option>` +
+            names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+          if (names.includes(prevVal)) sel.value = prevVal;
+        }
+
+        const dateFrom = (document.getElementById("filterDateFrom") || {}).value || "";
+        const dateTo = (document.getElementById("filterDateTo") || {}).value || "";
+        const sessFilter = sel ? sel.value : "ALL";
+        const statusFilter = (document.getElementById("filterStatus") || {}).value || "ALL";
+
+        const filtered = state.history.filter(h => {
+          if (dateFrom && h.date < dateFrom) return false;
+          if (dateTo && h.date > dateTo) return false;
+          if (sessFilter !== "ALL" && h.sessionName !== sessFilter) return false;
+          if (statusFilter === "COMPLETED" && !isHistoryCompleted(h)) return false;
+          if (statusFilter === "EARLY" && h.status !== "提前結束") return false;
+          return true;
+        });
+
+        const container = document.getElementById("historyListContainer");
+        if (!container) return;
+
+        if (filtered.length === 0) {
+          container.innerHTML = `<div style="text-align:center; padding:32px; color:var(--text-muted);">目前尚無符合條件的歷史紀錄。</div>`;
+          return;
+        }
+
+        container.innerHTML = "";
+        filtered.forEach(item => {
+          const row = document.createElement("div");
+          row.className = "history-row";
+          row.dataset.historyId = item.id;
+          const statusCls = isHistoryCompleted(item) ? "badge-running" : "badge-paused";
+          const statusLabel = isHistoryCompleted(item) ? "已完成" : "提前結束";
+          const modBadge = item.modified ? `<span class="badge badge-archived">已修正</span>` : "";
+
+          row.innerHTML = `
+            <div>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <strong class="tabular" style="font-size:1rem;">${escapeHtml(item.date)}</strong>
+                <span style="color:var(--text-muted);">｜</span>
+                <strong style="font-size:1rem;">${escapeHtml(item.sessionName)}</strong>
+                <span class="badge ${statusCls}">${statusLabel}</span>
+                ${modBadge}
+              </div>
+              <div class="tabular" style="font-size:0.84rem; color:var(--text-secondary); margin-top:4px;">
+                實際 ${formatTwClock(item.actualStartTime)} → ${formatTwClock(item.actualEndTime)}
+                &nbsp;·&nbsp; ${formatMMSS(item.actualDurationSec)} / ${formatMMSS(item.plannedDurationSec)}
+              </div>
+            </div>
+            <button type="button" class="btn btn-sm">查看明細 →</button>
+          `;
+          container.appendChild(row);
+        });
+      }
+
+      function openHistoryDetailModal(histId) {
+        const item = state.history.find(h => h.id === histId);
+        if (!item) return;
+
+        const titleEl = document.getElementById("detailModalTitle");
+        const badgesEl = document.getElementById("detailModalBadges");
+        const contentEl = document.getElementById("detailModalContent");
+        const modal = document.getElementById("historyDetailModal");
+        if (!titleEl || !badgesEl || !contentEl || !modal) return;
+
+        titleEl.textContent = `${item.date}｜${item.sessionName}`;
+        const statusCls = isHistoryCompleted(item) ? "badge-running" : "badge-paused";
+        const statusLabel = isHistoryCompleted(item) ? "已完成" : "提前結束";
+        badgesEl.innerHTML = `
+          <span class="badge ${statusCls}">${statusLabel}</span>
+          ${item.modified ? `<span class="badge badge-archived">已修正 (${formatTwDateTime(item.modifiedAt)})</span>` : ""}
+        `;
+
+        const diffSec = item.actualDurationSec - item.plannedDurationSec;
+        const diffText = `${diffSec >= 0 ? "+" : "-"}${formatMMSS(Math.abs(diffSec))}`;
+
+        const stagesRows = (item.stages || []).map(st => {
+          const v = st.actualSec - st.plannedSec;
+          const vStr = `${v >= 0 ? "+" : "-"}${formatMMSS(Math.abs(v))}`;
+          const tags = [
+            st.earlySwitch ? `<span class="badge badge-paused">提前切換</span>` : "",
+            st.overtime ? `<span class="badge badge-rose">超時</span>` : ""
+          ].filter(Boolean).join(" ");
+
+          return `
+            <tr>
+              <td class="tabular">${st.index}</td>
+              <td><strong>${escapeHtml(st.name)}</strong></td>
+              <td class="tabular">${formatMMSS(st.plannedSec)}</td>
+              <td class="tabular">${st.actualStart ? formatTwClock(st.actualStart) : "--"}</td>
+              <td class="tabular">${st.actualEnd ? formatTwClock(st.actualEnd) : "--"}</td>
+              <td class="tabular">${formatMMSS(st.actualSec)}</td>
+              <td class="tabular">${vStr}</td>
+              <td class="tabular">${st.adjustmentsSec ? (st.adjustmentsSec > 0 ? `+${st.adjustmentsSec}s` : `${st.adjustmentsSec}s`) : "0s"}</td>
+              <td>${tags || "—"}</td>
+            </tr>
+          `;
+        }).join("");
+
+        const logsHtml = (item.logs && item.logs.length)
+          ? item.logs.map(l => `
+              <div style="font-size:0.82rem; padding:4px 0; border-bottom:1px solid rgba(40,53,72,0.45);">
+                <span class="tabular" style="color:var(--text-muted);">${formatTwClock(l.time)}</span>
+                &nbsp;[${escapeHtml(l.stageName)}] ${escapeHtml(l.text)}
+              </div>
+            `).join("")
+          : `<div style="font-size:0.82rem; color:var(--text-muted);">無手動操作或時間微調紀錄</div>`;
+
+        contentEl.innerHTML = `
+          <div class="service-metrics-grid" style="margin-bottom:12px;">
+            <div class="metric-cell"><div class="label">原定 / 實際開始</div><div class="val tabular" style="font-size:0.94rem;">${escapeHtml(item.scheduledStart)} / ${formatTwClock(item.actualStartTime)}</div></div>
+            <div class="metric-cell"><div class="label">預計 / 實際結束</div><div class="val tabular" style="font-size:0.94rem;">${formatTwClock(item.projectedEndTime)} / ${formatTwClock(item.actualEndTime)}</div></div>
+            <div class="metric-cell"><div class="label">實際時長 / 差異</div><div class="val tabular" style="font-size:0.94rem;">${formatMMSS(item.actualDurationSec)} (${diffText})</div></div>
+          </div>
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:12px;">封存時間：${formatTwDateTime(item.archiveTime)}</div>
+
+          <div class="card-title">各環節執行明細</div>
+          <div style="overflow-x:auto;">
+            <table class="detail-table">
+              <thead>
+                <tr><th>#</th><th>環節</th><th>預設</th><th>開始</th><th>結束</th><th>實際</th><th>差異</th><th>微調</th><th>標記</th></tr>
+              </thead>
+              <tbody>${stagesRows}</tbody>
+            </table>
+          </div>
+
+          <div class="card-title" style="margin-bottom:6px;">時間微調與操作紀錄</div>
+          <div style="max-height:140px; overflow-y:auto; background:var(--bg-base); padding:8px 12px; border-radius:8px; border:1px solid var(--border); margin-bottom:14px;">
+            ${logsHtml}
+          </div>
+
+          <div style="background:var(--bg-base); border:1px solid var(--border); border-radius:10px; padding:14px;">
+            <div class="card-title" style="margin-bottom:10px;">管理者紀錄修正（儲存後自動標記為「已修正」）</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+              <div>
+                <label style="font-size:0.78rem; color:var(--text-secondary);">修正實際總秒數</label>
+                <input id="corrActualSec" type="number" min="0" value="${item.actualDurationSec}" style="width:100%; margin-top:4px;" />
+              </div>
+              <div>
+                <label style="font-size:0.78rem; color:var(--text-secondary);">備註說明</label>
+                <input id="corrNotes" type="text" value="${escapeHtml(item.notes || "")}" placeholder="輸入修正說明或備註..." style="width:100%; margin-top:4px;" />
+              </div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <button type="button" id="btnDeleteHistoryItem" class="btn btn-sm btn-outline-rose">刪除此筆紀錄</button>
+              <button type="button" id="btnSaveCorrection" class="btn btn-sm btn-emerald">儲存紀錄修正</button>
+            </div>
+          </div>
+        `;
+
+        const btnSaveCorr = document.getElementById("btnSaveCorrection");
+        if (btnSaveCorr) {
+          btnSaveCorr.addEventListener("click", () => {
+            const secInput = document.getElementById("corrActualSec");
+            const notesInput = document.getElementById("corrNotes");
+            item.actualDurationSec = Math.round(safeNum(secInput && secInput.value, item.actualDurationSec, 0));
+            item.notes = notesInput ? notesInput.value.trim() : "";
+            item.modified = true;
+            item.modifiedAt = Date.now();
+            saveState();
+            renderHistoryView();
+            openHistoryDetailModal(item.id);
+            showToast("已儲存修正並標記「已修正」");
+          });
+        }
+
+        const btnDelHist = document.getElementById("btnDeleteHistoryItem");
+        if (btnDelHist) {
+          btnDelHist.addEventListener("click", () => {
+            openConfirmModal({
+              title: "刪除歷史紀錄",
+              bodyHtml: `確定要永久刪除「${escapeHtml(item.date)}｜${escapeHtml(item.sessionName)}」嗎？此動作無法復原。`,
+              confirmText: "確定刪除",
+              confirmClass: "btn-rose",
+              onConfirm: () => {
+                state.history = state.history.filter(h => h.id !== item.id);
+                saveState();
+                modal.classList.remove("open");
+                renderHistoryView();
+                showToast("已刪除此筆歷史紀錄");
+              }
+            });
+          });
+        }
+
+        modal.classList.add("open");
+      }
+
+      // =====================================================================
+      // 12. CSV, JSON BACKUP / IMPORT & DOUBLE-CONFIRM RESET ALL LOCAL DATA
+      // =====================================================================
+      function downloadBlob(content, filename, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function csvEscape(val) {
+        const s = String(val ?? "");
+        return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      }
+
+      function exportSummaryCsv() {
+        if (state.history.length === 0) {
+          showToast("目前沒有歷史紀錄可匯出", "warn");
+          return;
+        }
+        const headers = ["日期", "場次", "狀態", "原定開始", "實際開始", "預計結束", "實際結束", "預設長度", "實際長度", "差異(秒)", "封存時間", "已修正", "備註"];
+        const rows = state.history.map(h => [
+          h.date, h.sessionName, isHistoryCompleted(h) ? "已完成" : "提前結束", h.scheduledStart,
+          formatTwClock(h.actualStartTime), formatTwClock(h.projectedEndTime), formatTwClock(h.actualEndTime),
+          formatMMSS(h.plannedDurationSec), formatMMSS(h.actualDurationSec),
+          h.actualDurationSec - h.plannedDurationSec,
+          formatTwDateTime(h.archiveTime), h.modified ? "是" : "否", h.notes || ""
+        ].map(csvEscape).join(","));
+
+        const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+        downloadBlob(csv, `the_hope_summary_${getTwDateString()}.csv`, "text/csv;charset=utf-8;");
+        showToast("已匯出場次摘要 CSV");
+      }
+
+      function exportDetailsCsv() {
+        if (state.history.length === 0) {
+          showToast("目前沒有歷史紀錄可匯出", "warn");
+          return;
+        }
+        const headers = ["日期", "場次", "順序", "環節名稱", "預設秒數", "實際開始", "實際結束", "實際秒數", "差異秒數", "時間調整秒數", "提前切換", "超時"];
+        const rows = [];
+        state.history.forEach(h => {
+          (h.stages || []).forEach(st => {
+            rows.push([
+              h.date, h.sessionName, st.index, st.name, st.plannedSec,
+              st.actualStart ? formatTwClock(st.actualStart) : "",
+              st.actualEnd ? formatTwClock(st.actualEnd) : "",
+              st.actualSec, st.actualSec - st.plannedSec, st.adjustmentsSec || 0,
+              st.earlySwitch ? "是" : "否", st.overtime ? "是" : "否"
+            ].map(csvEscape).join(","));
+          });
+        });
+
+        const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+        downloadBlob(csv, `the_hope_stage_details_${getTwDateString()}.csv`, "text/csv;charset=utf-8;");
+        showToast("已匯出環節明細 CSV");
+      }
+
+      function exportFullJsonBackup() {
+        const json = JSON.stringify(state, null, 2);
+        downloadBlob(json, `the_hope_backup_${getTwDateString()}.json`, "application/json");
+        showToast("已匯出完整 JSON 備份");
+      }
+
+      function handleImportJsonFile(file) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            const hasSessions = parsed && Array.isArray(parsed.sessions);
+            const hasTemplates = parsed && (Array.isArray(parsed.templates) || Array.isArray(parsed.originalTemplate));
+            if (!hasSessions || !hasTemplates) {
+              throw new Error("Invalid backup schema");
+            }
+            openConfirmModal({
+              title: "匯入完整備份",
+              bodyHtml: "確定要從此 JSON 檔案還原資料嗎？<br><span style='color:#fbbf24;'>目前的場次設定、自訂範本與歷史紀錄將被備份內容覆蓋（舊版備份將自動相容轉換）。</span>",
+              confirmText: "確定還原",
+              confirmClass: "btn-amber",
+              onConfirm: () => {
+                state = normalizeAndMigrateState(parsed);
+                selectedTemplateId = (state.templates[0] && state.templates[0].id) || null;
+                saveState();
+                syncSettingsUI();
+                renderSessionBarStructure();
+                renderActiveSessionFullStructure();
+                updateLiveTickUI();
+                loadSessionIntoEditor();
+                renderHistoryView();
+                showToast("已成功還原完整 JSON 備份");
+              }
+            });
+          } catch (err) {
+            showToast("備份檔格式無效，無法匯入", "error");
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      function promptResetAllLocalData() {
+        const settingsModal = document.getElementById("settingsModal");
+        if (settingsModal) settingsModal.classList.remove("open");
+
+        openConfirmModal({
+          title: "重設所有本機資料（第 1 次確認）",
+          bodyHtml: `<p style="color:#fbbf24; font-weight:700; margin-bottom:8px;">此操作將清除瀏覽器內所有已儲存的場次、自訂範本與歷史紀錄！</p>
+                     <p>若您仍需保留紀錄，建議先點選「取消」並匯出完整 JSON 備份。</p>`,
+          confirmText: "下一步確認",
+          confirmClass: "btn-amber",
+          onConfirm: () => {
+            setTimeout(() => {
+              openConfirmModal({
+                title: "最終確認：永久清除所有本機資料",
+                bodyHtml: `<p style="color:#fb7185; font-weight:700; margin-bottom:8px;">清除後資料將無法復原，並重新載入初始預設場次與三組起始範本。</p>
+                           <p>確定要立即重設所有本機資料嗎？</p>`,
+                confirmText: "確定永久重設",
+                confirmClass: "btn-rose",
+                onConfirm: () => {
+                  try {
+                    localStorage.removeItem(STORAGE_KEY);
+                    LEGACY_KEYS.forEach(k => localStorage.removeItem(k));
+                  } catch (e) {}
+                  state = createDefaultState();
+                  selectedTemplateId = state.templates[0].id;
+                  saveState();
+                  syncSettingsUI();
+                  renderSessionBarStructure();
+                  renderActiveSessionFullStructure();
+                  updateLiveTickUI();
+                  loadSessionIntoEditor();
+                  renderHistoryView();
+                  showToast("已清除所有本機資料並重新初始化");
+                }
+              });
+            }, 60);
+          }
+        });
+      }
+
+      // =====================================================================
+      // 13. SESSION CRUD MODALS
+      // =====================================================================
+      function populateSessionModalTemplates(includeKeepOption) {
+        const sel = document.getElementById("sessionFormTemplate");
+        if (!sel) return;
+        const options = [];
+        if (includeKeepOption) {
+          options.push(`<option value="__keep__">維持目前本場流程（不更動）</option>`);
+        }
+        state.templates.forEach(t => {
+          options.push(`<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)} (${t.stages.length} 環節 · ${formatMMSS(getTotalStagesDuration(t.stages))})</option>`);
+        });
+        sel.innerHTML = options.join("");
+      }
+
+      function openAddSessionModal() {
+        editingSessionId = null;
+        const titleEl = document.getElementById("sessionModalTitle");
+        const nameEl = document.getElementById("sessionFormName");
+        const startEl = document.getElementById("sessionFormStart");
+        const tplLabelEl = document.getElementById("sessionFormTemplateLabel");
+        if (titleEl) titleEl.textContent = "新增主日場次";
+        if (nameEl) nameEl.value = "";
+        if (startEl) startEl.value = "16:00";
+        if (tplLabelEl) tplLabelEl.textContent = "選擇初始流程範本";
+        populateSessionModalTemplates(false);
+        const modal = document.getElementById("sessionModal");
+        if (modal) modal.classList.add("open");
+        if (nameEl) setTimeout(() => nameEl.focus(), 40);
+      }
+
+      function openEditSessionModal(sessionId) {
+        const sess = state.sessions.find(s => s.id === sessionId);
+        if (!sess) return;
+        editingSessionId = sess.id;
+        const titleEl = document.getElementById("sessionModalTitle");
+        const nameEl = document.getElementById("sessionFormName");
+        const startEl = document.getElementById("sessionFormStart");
+        const tplLabelEl = document.getElementById("sessionFormTemplateLabel");
+        if (titleEl) titleEl.textContent = "編輯場次資訊";
+        if (nameEl) nameEl.value = sess.name;
+        if (startEl) startEl.value = sess.scheduledStart;
+        if (tplLabelEl) tplLabelEl.textContent = "流程範本（若選擇範本將重設本場流程）";
+        populateSessionModalTemplates(true);
+        const modal = document.getElementById("sessionModal");
+        if (modal) modal.classList.add("open");
+        if (nameEl) setTimeout(() => nameEl.focus(), 40);
+      }
+
+      function promptDeleteSession(sessionId) {
+        if (state.sessions.length <= 1) {
+          showToast("至少必須保留一個場次", "error");
+          return;
+        }
+        const sess = state.sessions.find(s => s.id === sessionId);
+        if (!sess) return;
+        openConfirmModal({
+          title: "刪除主日場次",
+          bodyHtml: `確定要刪除「<strong>${escapeHtml(sess.name)}</strong>」嗎？<br>已封存至歷史紀錄的資料不會受到影響。`,
+          confirmText: "確定刪除",
+          confirmClass: "btn-rose",
+          onConfirm: () => {
+            state.sessions = state.sessions.filter(s => s.id !== sess.id);
+            if (state.activeSessionId === sess.id) {
+              state.activeSessionId = state.sessions[0].id;
+            }
+            saveState();
+            renderSessionBarStructure();
+            renderActiveSessionFullStructure();
+            updateLiveTickUI();
+            if (activeTab === "templates") {
+              if (editorMode === "session") loadSessionIntoEditor();
+              else renderFlowSidebar();
+            }
+            showToast(`已刪除場次「${sess.name}」`);
+          }
+        });
+      }
+
+      // =====================================================================
+      // 14. NAVIGATION, MODES & EVENT DELEGATION BINDINGS
+      // =====================================================================
+      function syncSettingsUI() {
+        const sec = safeNum(state.settings && state.settings.alertThresholdSeconds, 30, 5, 600);
+        const input = document.getElementById("settingAlertThreshold");
+        if (input) input.value = String(sec);
+        const inlineLabel = document.getElementById("inlineThresholdLabel");
+        if (inlineLabel) inlineLabel.textContent = `${sec}s`;
+      }
+
+      function toggleProjectionMode(forceState) {
+        const isProj = typeof forceState === "boolean"
+          ? document.body.classList.toggle("projection-mode", forceState)
+          : document.body.classList.toggle("projection-mode");
+        const btn = document.getElementById("btnToggleProjection");
+        if (btn) btn.textContent = isProj ? "離開投影模式" : "大字投影模式";
+        if (isProj && activeTab !== "live") {
+          switchTab("live");
+        }
+      }
+
+      function toggleFullscreen() {
+        try {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen?.().catch(() => {});
+          } else {
+            document.exitFullscreen?.().catch(() => {});
+          }
+        } catch (e) {}
+      }
+
+      function switchTab(tabName) {
+        const proceed = () => {
+          activeTab = tabName;
+          document.querySelectorAll(".nav-tab").forEach(t => {
+            t.classList.toggle("active", t.dataset.tab === tabName);
+          });
+          document.querySelectorAll(".view-section").forEach(v => {
+            v.classList.toggle("active", v.id === `tab-${tabName}`);
+          });
+
+          const switcherWrap = document.getElementById("sessionSwitcherWrap");
+          if (switcherWrap) {
+            switcherWrap.style.display = (tabName === "live" || tabName === "templates") ? "block" : "none";
+          }
+
+          if (tabName === "templates") {
+            if (editorMode === "session") loadSessionIntoEditor();
+            else loadTemplateIntoEditor(selectedTemplateId);
+          } else if (tabName === "history") {
+            renderHistoryView();
+          } else if (tabName === "live") {
+            renderActiveSessionFullStructure();
+            updateLiveTickUI();
+          }
+        };
+
+        if (activeTab === "templates" && tabName !== "templates" && editorDirty) {
+          guardUnsavedEditor(proceed);
+        } else {
+          proceed();
+        }
+      }
+
+      function on(id, event, handler) {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener(event, handler);
+      }
+
+      function bindEvents() {
+        // Navigation Tabs
+        document.querySelectorAll(".nav-tab").forEach(btn => {
+          btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+        });
+
+        // Header Buttons
+        on("btnToggleProjection", "click", () => toggleProjectionMode());
+        on("btnFullscreen", "click", toggleFullscreen);
+        on("btnOpenSettings", "click", () => {
+          syncSettingsUI();
+          const modal = document.getElementById("settingsModal");
+          if (modal) modal.classList.add("open");
+        });
+        on("btnCloseSettingsModal", "click", () => {
+          const modal = document.getElementById("settingsModal");
+          if (modal) modal.classList.remove("open");
+        });
+
+        // Event Delegation on Persistent Session Switcher
+        const sessionContainer = document.getElementById("sessionTabsContainer");
+        if (sessionContainer) {
+          sessionContainer.addEventListener("click", (e) => {
+            const actionBtn = e.target.closest("[data-session-action]");
+            if (actionBtn) {
+              e.stopPropagation();
+              const action = actionBtn.dataset.sessionAction;
+              const targetId = actionBtn.dataset.targetSession;
+              if (action === "edit") openEditSessionModal(targetId);
+              else if (action === "delete") promptDeleteSession(targetId);
+              return;
+            }
+            const pill = e.target.closest("[data-session-id]");
+            if (pill) {
+              switchToSession(pill.dataset.sessionId);
+            }
+          });
+
+          sessionContainer.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              const pill = e.target.closest("[data-session-id]");
+              if (pill && !e.target.closest("[data-session-action]")) {
+                e.preventDefault();
+                switchToSession(pill.dataset.sessionId);
+              }
+            }
+          });
+        }
+
+        on("btnAddSession", "click", openAddSessionModal);
+
+        // Event Delegation on Timeline List (Direct single-click stage switching, preserving elapsed time)
+        const timelineList = document.getElementById("timelineList");
+        if (timelineList) {
+          timelineList.addEventListener("click", (e) => {
+            const item = e.target.closest("[data-stage-index]");
+            if (!item) return;
+            const sess = getActiveSession();
+            const idx = Number(item.dataset.stageIndex);
+            if (sess.status === "ARCHIVED" || !Number.isFinite(idx) || idx === sess.currentStageIndex) return;
+            if (!sess.stages[idx]) return;
+            switchToStageIndex(sess, idx, `時間軸切換至環節 ${idx + 1}`);
+          });
+        }
+
+        // Inline Scheduled Start Time Input
+        on("inlineScheduledStart", "change", (e) => {
+          const val = safeHHMM(e.target.value, "");
+          if (!val) return;
+          const sess = getActiveSession();
+          sess.scheduledStart = val;
+          saveState();
+          renderSessionBarStructure();
+          updateLiveTickUI();
+          showToast(`已更新「${sess.name}」原定開始時間為 ${val}`);
+        });
+
+        // Primary & Secondary Playback Controls
+        on("btnStartPause", "click", () => startOrToggleSession(getActiveSession()));
+        on("btnNextStage", "click", () => nextStageManual(getActiveSession()));
+        on("btnPrevStage", "click", () => prevStageManual(getActiveSession()));
+        on("btnRestartStage", "click", () => promptResetCurrentStage(getActiveSession()));
+        on("btnResetSession", "click", () => promptResetSession(getActiveSession()));
+        on("btnReopenSession", "click", () => promptResetSession(getActiveSession()));
+        on("btnEndSession", "click", () => promptEndAndArchiveSession(getActiveSession()));
+
+        // Projection Quick Control Bar
+        on("projBtnStartPause", "click", () => startOrToggleSession(getActiveSession()));
+        on("projBtnNext", "click", () => nextStageManual(getActiveSession()));
+        on("projBtnPrev", "click", () => prevStageManual(getActiveSession()));
+        on("projBtnExit", "click", () => toggleProjectionMode(false));
+
+        // Flexible Time Adjustments (all update elapsedMs + remainingMs synchronously)
+        document.querySelectorAll("[data-adj]").forEach(btn => {
+          btn.addEventListener("click", () => adjustCurrentTimeBySeconds(getActiveSession(), Number(btn.dataset.adj)));
+        });
+        on("btnCustomSub", "click", () => {
+          const v = Math.max(1, safeNum((document.getElementById("customAdjSec") || {}).value, 15, 1, 3600));
+          adjustCurrentTimeBySeconds(getActiveSession(), -v);
+        });
+        on("btnCustomAdd", "click", () => {
+          const v = Math.max(1, safeNum((document.getElementById("customAdjSec") || {}).value, 15, 1, 3600));
+          adjustCurrentTimeBySeconds(getActiveSession(), v);
+        });
+        on("btnApplyDirectTime", "click", () => {
+          const val = (document.getElementById("directTimeInput") || {}).value || "";
+          setDirectRemainingTime(getActiveSession(), val);
+        });
+        on("directTimeInput", "keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            setDirectRemainingTime(getActiveSession(), e.target.value);
+          }
+        });
+
+        // Session Form Modal
+        on("btnCancelSessionModal", "click", () => {
+          const modal = document.getElementById("sessionModal");
+          if (modal) modal.classList.remove("open");
+        });
+        on("btnSaveSessionModal", "click", () => {
+          const name = ((document.getElementById("sessionFormName") || {}).value || "").trim();
+          const start = safeHHMM((document.getElementById("sessionFormStart") || {}).value, "09:30");
+          const tplVal = (document.getElementById("sessionFormTemplate") || {}).value || "";
+          if (!name) {
+            showToast("請輸入場次名稱", "error");
+            return;
+          }
+
+          if (!editingSessionId) {
+            const tpl = getTemplateById(tplVal) || state.templates[0];
+            const created = createSessionObject(name, start, tpl.stages);
+            state.sessions.push(created);
+            state.activeSessionId = created.id;
+            showToast(`已新增場次「${name}」（套用 ${tpl.name}）`);
+          } else {
+            const target = state.sessions.find(s => s.id === editingSessionId);
+            if (target) {
+              target.name = name;
+              target.scheduledStart = start;
+              if (tplVal && tplVal !== "__keep__") {
+                const tpl = getTemplateById(tplVal);
+                if (tpl) {
+                  if (target.status === "ARCHIVED") {
+                    showToast("已封存場次僅更新名稱與時間，未更動鎖定流程", "warn");
+                  } else {
+                    target.stages = sanitizeTemplateStages(deepClone(tpl.stages)).map((s, i) =>
+                      createStageRuntime({ ...s, id: uid(`st${i}`), elapsedMs: 0, remainingMs: s.duration * 1000 }, i)
+                    );
+                    resetSessionProgress(target);
+                  }
+                }
+              }
+              showToast(`已更新場次「${name}」`);
+            }
+          }
+          saveState();
+          const modal = document.getElementById("sessionModal");
+          if (modal) modal.classList.remove("open");
+          renderSessionBarStructure();
+          renderActiveSessionFullStructure();
+          updateLiveTickUI();
+          if (activeTab === "templates") {
+            if (editorMode === "session") loadSessionIntoEditor();
+            else renderFlowSidebar();
+          }
+        });
+
+        // Flow & Multi-Template Sidebar Selection (Event Delegation)
+        on("btnSelectSessionEditor", "click", () => {
+          if (editorMode === "session") return;
+          guardUnsavedEditor(() => loadSessionIntoEditor());
+        });
+
+        const tplSidebar = document.getElementById("templateSidebarList");
+        if (tplSidebar) {
+          tplSidebar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-select-template-id]");
+            if (!btn) return;
+            const tplId = btn.dataset.selectTemplateId;
+            if (editorMode === "template" && selectedTemplateId === tplId) return;
+            guardUnsavedEditor(() => loadTemplateIntoEditor(tplId));
+          });
+        }
+
+        // Add New Template Modal
+        on("btnOpenAddTemplate", "click", () => guardUnsavedEditor(() => openAddTemplateModal()));
+        on("btnCancelAddTemplate", "click", () => {
+          const modal = document.getElementById("addTemplateModal");
+          if (modal) modal.classList.remove("open");
+        });
+        on("btnConfirmAddTemplate", "click", confirmAddNewTemplate);
+
+        // Save Session As Template Modal
+        on("btnOpenSaveAsTemplate", "click", openSaveAsTemplateModal);
+        on("btnSaveAsModeNew", "click", () => setSaveAsMode("new"));
+        on("btnSaveAsModeOverwrite", "click", () => setSaveAsMode("overwrite"));
+        on("btnCancelSaveAsTemplate", "click", () => {
+          const modal = document.getElementById("saveAsTemplateModal");
+          if (modal) modal.classList.remove("open");
+        });
+        on("btnConfirmSaveAsTemplate", "click", confirmSaveSessionAsTemplate);
+
+        // Load Selected Template into Session
+        on("btnLoadSelectedTemplate", "click", () => {
+          const sel = document.getElementById("loadTemplateSelect");
+          const tpl = sel ? getTemplateById(sel.value) : null;
+          if (!tpl) return;
+          applyTemplateStagesToActiveSession(tpl.name, tpl.stages);
+        });
+
+        // Template Name Direct Input
+        on("editorTemplateNameInput", "input", (e) => {
+          editorDraftTemplateName = e.target.value;
+          setEditorDirty(true);
+        });
+
+        // Editor Stage Table Inputs & Action Buttons (Event Delegation)
+        const editorTbody = document.getElementById("editorTableBody");
+        if (editorTbody) {
+          editorTbody.addEventListener("input", (e) => {
+            const idx = Number(e.target.dataset.idx);
+            const field = e.target.dataset.field;
+            if (!Number.isFinite(idx) || !editorDraftStages[idx]) return;
+            if (field === "name") {
+              editorDraftStages[idx].name = e.target.value;
+            } else if (field === "min" || field === "sec") {
+              const row = e.target.closest("tr");
+              if (!row) return;
+              const minEl = row.querySelector('[data-field="min"]');
+              const secEl = row.querySelector('[data-field="sec"]');
+              const m = Math.max(0, safeNum(minEl && minEl.value, 0, 0, 180));
+              const s = Math.max(0, safeNum(secEl && secEl.value, 0, 0, 59));
+              editorDraftStages[idx].duration = Math.max(1, Math.round(m * 60 + s));
+            }
+            setEditorDirty(true);
+            const totEl = document.getElementById("editorTotalTime");
+            if (totEl) totEl.textContent = formatMMSS(getTotalStagesDuration(editorDraftStages));
+          });
+
+          editorTbody.addEventListener("click", (e) => {
+            const btn = e.target.closest("button");
+            if (!btn) return;
+            if (btn.dataset.move) {
+              const idx = Number(btn.dataset.idx);
+              const swapIdx = btn.dataset.move === "up" ? idx - 1 : idx + 1;
+              if (swapIdx >= 0 && swapIdx < editorDraftStages.length) {
+                [editorDraftStages[idx], editorDraftStages[swapIdx]] = [editorDraftStages[swapIdx], editorDraftStages[idx]];
+                setEditorDirty(true);
+                renderEditorWorkspace();
+              }
+            } else if (btn.dataset.del !== undefined) {
+              if (editorDraftStages.length <= 1) return;
+              editorDraftStages.splice(Number(btn.dataset.del), 1);
+              setEditorDirty(true);
+              renderEditorWorkspace();
+            }
+          });
+        }
+
+        on("btnAddStageRow", "click", () => {
+          editorDraftStages.push({ id: uid("st"), name: "New Stage", duration: 180 });
+          setEditorDirty(true);
+          renderEditorWorkspace();
+        });
+
+        on("btnSaveEditor", "click", saveActiveEditor);
+
+        on("btnRevertDraft", "click", () => {
+          if (editorMode === "session") loadSessionIntoEditor();
+          else loadTemplateIntoEditor(selectedTemplateId);
+          showToast("已還原至最後儲存版本");
+        });
+
+        on("btnApplyTemplateToSession", "click", () => {
+          const tpl = getTemplateById(selectedTemplateId);
+          if (!tpl) return;
+          const displayName = editorDraftTemplateName.trim() || tpl.name;
+          applyTemplateStagesToActiveSession(displayName, editorDraftStages);
+        });
+
+        on("btnDeleteCurrentTemplate", "click", promptDeleteCurrentTemplate);
+
+        // History List Delegation & Filters
+        const historyContainer = document.getElementById("historyListContainer");
+        if (historyContainer) {
+          historyContainer.addEventListener("click", (e) => {
+            const row = e.target.closest("[data-history-id]");
+            if (row) openHistoryDetailModal(row.dataset.historyId);
+          });
+        }
+
+        ["filterDateFrom", "filterDateTo", "filterSessionName", "filterStatus"].forEach(id => {
+          on(id, "change", renderHistoryView);
+        });
+
+        on("btnClearFilters", "click", () => {
+          ["filterDateFrom", "filterDateTo"].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = "";
+          });
+          ["filterSessionName", "filterStatus"].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = "ALL";
+          });
+          renderHistoryView();
+        });
+
+        on("btnCloseDetailModal", "click", () => {
+          const modal = document.getElementById("historyDetailModal");
+          if (modal) modal.classList.remove("open");
+        });
+
+        // CSV, JSON Backup & Reset All Local Data
+        on("btnExportSummaryCsv", "click", exportSummaryCsv);
+        on("btnExportDetailsCsv", "click", exportDetailsCsv);
+        on("btnExportSummaryCsvModal", "click", exportSummaryCsv);
+        on("btnExportDetailsCsvModal", "click", exportDetailsCsv);
+        on("btnExportJsonHistory", "click", exportFullJsonBackup);
+        on("btnExportJsonModal", "click", exportFullJsonBackup);
+        on("btnResetAllDataHistory", "click", promptResetAllLocalData);
+        on("btnResetAllDataModal", "click", promptResetAllLocalData);
+
+        const triggerImport = () => {
+          const input = document.getElementById("importJsonFile");
+          if (input) {
+            input.value = "";
+            input.click();
+          }
+        };
+        on("btnImportJsonHistory", "click", triggerImport);
+        on("btnImportJsonModal", "click", triggerImport);
+        on("importJsonFile", "change", (e) => {
+          if (e.target.files && e.target.files[0]) {
+            handleImportJsonFile(e.target.files[0]);
+          }
+        });
+
+        on("btnSaveSettings", "click", () => {
+          const input = document.getElementById("settingAlertThreshold");
+          const val = Math.round(safeNum(input && input.value, 30, 5, 600));
+          state.settings.alertThresholdSeconds = val;
+          saveState();
+          syncSettingsUI();
+          updateLiveTickUI();
+          showToast(`視覺提醒門檻已設定為 ${val} 秒`);
+        });
+
+        // Close modals on backdrop click
+        document.querySelectorAll(".modal-backdrop").forEach(bd => {
+          bd.addEventListener("click", (e) => {
+            if (e.target === bd) bd.classList.remove("open");
+          });
+        });
+
+        // Global Keyboard Shortcuts (Disabled when in inputs or when any modal is open)
+        document.addEventListener("keydown", (e) => {
+          const tag = (e.target && e.target.tagName ? e.target.tagName : "").toUpperCase();
+          if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+          if (document.querySelector(".modal-backdrop.open")) return;
+
+          if (e.code === "Space") {
+            if (activeTab === "live") {
+              e.preventDefault();
+              startOrToggleSession(getActiveSession());
+            }
+          } else if (e.key === "ArrowRight") {
+            if (activeTab === "live") {
+              e.preventDefault();
+              nextStageManual(getActiveSession());
+            }
+          } else if (e.key === "ArrowLeft") {
+            if (activeTab === "live") {
+              e.preventDefault();
+              prevStageManual(getActiveSession());
+            }
+          } else if (e.key === "+" || e.key === "=" || e.code === "NumpadAdd") {
+            if (activeTab === "live") {
+              e.preventDefault();
+              adjustCurrentTimeBySeconds(getActiveSession(), 10);
+            }
+          } else if (e.key === "-" || e.key === "_" || e.code === "NumpadSubtract") {
+            if (activeTab === "live") {
+              e.preventDefault();
+              adjustCurrentTimeBySeconds(getActiveSession(), -10);
+            }
+          } else if (e.key === "p" || e.key === "P") {
+            e.preventDefault();
+            toggleProjectionMode();
+          } else if (e.key === "f" || e.key === "F") {
+            e.preventDefault();
+            toggleFullscreen();
+          }
+        });
+      }
+
+      // =====================================================================
+      // 15. INITIALIZATION & LIFECYCLE
+      // =====================================================================
+      function init() {
+        try {
+          syncSettingsUI();
+          bindEvents();
+          masterTick();
+          renderSessionBarStructure();
+          renderActiveSessionFullStructure();
+          updateLiveTickUI();
+          loadSessionIntoEditor();
+          renderHistoryView();
+
+          // 200ms wall-clock sync loop: updates ONLY targeted leaf nodes (zero DOM rebuilds)
+          setInterval(masterTick, 200);
+
+          // Persist exact accumulated elapsed progress if tab closes or refreshes mid-service
+          window.addEventListener("beforeunload", () => {
+            try {
+              const now = Date.now();
+              state.sessions.forEach(s => {
+                if (s && s.status === "RUNNING") commitRunningStageProgress(s, now);
+              });
+              saveState();
+            } catch (e) {}
+          });
+        } catch (err) {
+          console.error("Initialization error:", err);
+          showToast("初始化過程發生異常，請嘗試重設本機資料", "error");
+        }
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
