@@ -713,6 +713,20 @@
       flex: 1;
       min-width: 0;
     }
+    .direct-time-group input {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      padding-left: 6px;
+      padding-right: 6px;
+    }
+    .direct-time-sep {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 16px;
+      color: var(--text-dim);
+      flex-shrink: 0;
+    }
 
     /* Whole Service Summary */
     .summary-grid {
@@ -1732,10 +1746,12 @@
               </div>
 
               <div class="custom-adjust-box">
-                <div class="custom-adjust-label">直接設定本環節剩餘時間 (MM:SS)</div>
-                <div class="inline-input-group">
-                  <input type="text" id="inputDirectTime" placeholder="例如 04:30" inputmode="numeric" />
-                  <button type="button" class="btn-primary btn-sm" id="btnApplyDirectTime" style="min-height:38px;">套用</button>
+                <div class="custom-adjust-label">直接設定本環節剩餘時間（分：秒）</div>
+                <div class="inline-input-group direct-time-group">
+                  <input type="number" id="inputDirectMin" min="0" max="600" inputmode="numeric" placeholder="分" aria-label="剩餘分鐘" />
+                  <span class="direct-time-sep">:</span>
+                  <input type="number" id="inputDirectSec" min="0" max="59" inputmode="numeric" placeholder="秒" aria-label="剩餘秒數" />
+                  <button type="button" class="btn-primary btn-sm" id="btnApplyDirectTime" style="min-height:38px;flex-shrink:0;">套用</button>
                 </div>
               </div>
             </div>
@@ -2673,37 +2689,40 @@
         updateLiveTickUI();
       }
 
-      function applyDirectRemainingTime(inputStr) {
-        const cleaned = String(inputStr || '').trim();
-        let targetSec = null;
-        if (/^\d{1,3}:\d{1,2}$/.test(cleaned)) {
-          const parts = cleaned.split(':');
-          const m = parseInt(parts[0], 10);
-          const s = parseInt(parts[1], 10);
-          if (s < 60) targetSec = m * 60 + s;
-        } else if (/^\d{1,5}$/.test(cleaned)) {
-          targetSec = parseInt(cleaned, 10);
+      function applyDirectRemainingTime(minValStr, secValStr) {
+        const mStr = String(minValStr == null ? '' : minValStr).trim();
+        const sStr = String(secValStr == null ? '' : secValStr).trim();
+        if (mStr === '' && sStr === '') {
+          showToast('請輸入要設定的分或秒數', 'warning');
+          return false;
         }
-        if (targetSec === null || !Number.isFinite(targetSec) || targetSec < 0) {
-          showToast('請輸入正確格式，例如 04:30 或秒數', 'warning');
-          return;
+        const m = mStr === '' ? 0 : parseInt(mStr, 10);
+        const s = sStr === '' ? 0 : parseInt(sStr, 10);
+        if (!Number.isFinite(m) || !Number.isFinite(s) || m < 0 || s < 0) {
+          showToast('請輸入有效的非負整數分與秒', 'warning');
+          return false;
         }
+        const targetSec = m * 60 + s;
 
         const session = getActiveSession();
-        if (!session || session.archived) return;
+        if (!session || session.archived) {
+          showToast('此場次已封存，無法調整時間', 'warning');
+          return false;
+        }
         const now = Date.now();
         if (session.status === 'RUNNING') {
           settleRunningStage(session, now);
         }
         const st = session.stages[session.currentStageIndex];
-        if (!st) return;
+        if (!st) return false;
         const deltaSec = targetSec - Math.round(st.remainingMs / 1000);
         if (deltaSec === 0) {
           showToast('剩餘時間與目標相同', 'warning');
-          return;
+          return true;
         }
         adjustCurrentStageBySec(deltaSec, '設為 ' + formatSecMMSS(targetSec));
         showToast('已更新剩餘時間為 ' + formatSecMMSS(targetSec), 'success');
+        return true;
       }
 
       function resetCurrentStage() {
@@ -2945,7 +2964,7 @@
 
         // Disable controls if archived
         const isArchived = session.archived;
-        const idsToToggle = ['btnStartPause', 'btnPrevStage', 'btnNextStage', 'btnResetStage', 'btnArchiveSession', 'btnCustomMinus', 'btnCustomPlus', 'btnApplyDirectTime'];
+        const idsToToggle = ['btnStartPause', 'btnPrevStage', 'btnNextStage', 'btnResetStage', 'btnArchiveSession', 'btnCustomMinus', 'btnCustomPlus', 'btnApplyDirectTime', 'inputCustomSec', 'inputDirectMin', 'inputDirectSec'];
         idsToToggle.forEach((id) => {
           const el = document.getElementById(id);
           if (el) el.disabled = isArchived;
@@ -4084,16 +4103,26 @@
           const val = Math.abs(parseInt(document.getElementById('inputCustomSec').value, 10) || 0);
           if (val > 0) adjustCurrentStageBySec(val);
         });
-        document.getElementById('btnApplyDirectTime').addEventListener('click', () => {
-          const inp = document.getElementById('inputDirectTime');
-          applyDirectRemainingTime(inp.value);
-          inp.value = '';
-        });
-        document.getElementById('inputDirectTime').addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            applyDirectRemainingTime(e.target.value);
-            e.target.value = '';
+        const triggerDirectTimeApply = () => {
+          const minInp = document.getElementById('inputDirectMin');
+          const secInp = document.getElementById('inputDirectSec');
+          if (!minInp || !secInp) return;
+          const ok = applyDirectRemainingTime(minInp.value, secInp.value);
+          if (ok) {
+            minInp.value = '';
+            secInp.value = '';
+          }
+        };
+        document.getElementById('btnApplyDirectTime').addEventListener('click', triggerDirectTimeApply);
+        ['inputDirectMin', 'inputDirectSec'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                triggerDirectTimeApply();
+              }
+            });
           }
         });
 
