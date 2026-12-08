@@ -1479,7 +1479,7 @@
                   <span id="currentStageOvertimeBadge" class="badge badge-rose tabular" style="display:none;">+00:00</span>
                   <span id="stageProgressText" class="tabular">已進行 0%</span>
                 </div>
-                <span id="stageIndexText" class="tabular">階段 1 / 8</span>
+                <span id="stageIndexText" class="tabular">階段 1 / 11</span>
               </div>
 
               <div class="next-stage-row">
@@ -1556,7 +1556,7 @@
                 <div class="adj-box">
                   <label for="directTimeInput">直接設定剩餘時間</label>
                   <div class="adj-input-group">
-                    <input id="directTimeInput" type="text" placeholder="MM:SS" value="03:00" />
+                    <input id="directTimeInput" type="text" placeholder="MM:SS" value="04:00" />
                     <button type="button" id="btnApplyDirectTime" class="btn btn-sm btn-sky">套用</button>
                   </div>
                 </div>
@@ -1586,7 +1586,11 @@
                 </div>
                 <div class="metric-cell">
                   <div class="label">整場總長度</div>
-                  <div id="metricTotalPlanned" class="val tabular">40:00</div>
+                  <div id="metricTotalPlanned" class="val tabular">93:00</div>
+                </div>
+                <div class="metric-cell">
+                  <div class="label">整場剩餘時間</div>
+                  <div id="metricTotalRemaining" class="val tabular">93:00</div>
                 </div>
                 <div class="metric-cell">
                   <div class="label">整場剩餘時間</div>
@@ -1626,7 +1630,7 @@
               <button type="button" id="btnSelectSessionEditor" class="flow-nav-item active-session">
                 <div>
                   <div id="sidebarSessionName" class="flow-nav-title">9:30 主日</div>
-                  <div id="sidebarSessionMeta" class="flow-nav-meta tabular">8 環節 · 40:00</div>
+                  <div id="sidebarSessionMeta" class="flow-nav-meta tabular">11 環節 · 93:00</div>
                 </div>
                 <span class="badge badge-running">本場</span>
               </button>
@@ -1670,7 +1674,7 @@
 
               <div style="text-align:right;">
                 <div style="font-size:0.75rem; color:var(--text-muted); font-weight:700;">總流程時長</div>
-                <div id="editorTotalTime" class="tabular" style="font-size:1.45rem; font-weight:800; color:var(--text-primary);">40:00</div>
+                <div id="editorTotalTime" class="tabular" style="font-size:1.45rem; font-weight:800; color:var(--text-primary);">93:00</div>
               </div>
             </div>
 
@@ -1969,14 +1973,17 @@
             id: "tpl_sunday",
             name: "主日範本",
             stages: [
-              { id: "s_1", name: "Greeting", duration: 180 },
-              { id: "s_2", name: "Worship", duration: 420 },
-              { id: "s_3", name: "Host I", duration: 300 },
-              { id: "s_4", name: "Offering Prayer", duration: 180 },
-              { id: "s_5", name: "Announcements", duration: 300 },
-              { id: "s_6", name: "Response", duration: 480 },
-              { id: "s_7", name: "Altar Call", duration: 420 },
-              { id: "s_8", name: "Closing", duration: 120 }
+              { id: "sys_1", name: "Pre-Roll", duration: 240 },
+              { id: "sys_2", name: "Greeting", duration: 120 },
+              { id: "sys_3", name: "Worship I", duration: 960 },
+              { id: "sys_4", name: "Wrap Up", duration: 180 },
+              { id: "sys_5", name: "Host I", duration: 420 },
+              { id: "sys_6", name: "Worship II", duration: 360 },
+              { id: "sys_7", name: "Wrap Up", duration: 120 },
+              { id: "sys_8", name: "Sermon", duration: 2400 },
+              { id: "st_1796718921092_xn4zu", name: "Response", duration: 300 },
+              { id: "st_1796718921725_0lmiu", name: "Baptism Call", duration: 240 },
+              { id: "st_1796718922706_lfol5", name: "Host II", duration: 240 }
             ]
           },
           {
