@@ -1489,7 +1489,7 @@
     <div class="header-inner">
       <div class="brand-group">
         <div class="brand-title">
-          <h1>The Hope｜Sunday Service Countdown <span class="brand-badge">v2.0</span></h1>
+          <h1>The Hope｜Sunday Service Countdown <span class="brand-badge">v2.1</span></h1>
           <span class="brand-sub">台中分部主日流程跨裝置同步控制台</span>
         </div>
         <div class="channel-select-wrap">
@@ -2045,7 +2045,7 @@
       return {
         meta: {
           initialized: true,
-          version: '2.0',
+          version: '2.1',
           updatedAt: Date.now()
         },
         settings: {
@@ -2163,74 +2163,135 @@
       return Object.values(val).filter(Boolean);
     }
 
-    function normalizeData(raw) {
-      const seed = buildInitialSeedData();
-      const d = raw || seed;
-      if (!d.settings) d.settings = seed.settings;
-      if (typeof d.settings.consolePin !== 'string' || d.settings.consolePin.length !== 4) {
-        d.settings.consolePin = '0000';
+    function sanitizeForFirebase(val) {
+      if (val === undefined || val === null) return null;
+      if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+      if (typeof val !== 'object') return val;
+      if (Array.isArray(val)) {
+        return val.map(item => sanitizeForFirebase(item));
       }
-      if (typeof d.settings.warnThresholdSec !== 'number') d.settings.warnThresholdSec = 30;
-      if (typeof d.settings.dangerThresholdSec !== 'number') d.settings.dangerThresholdSec = 10;
-      if (!d.templates || Object.keys(d.templates).length === 0) d.templates = seed.templates;
-      if (!d.channels || Object.keys(d.channels).length === 0) d.channels = seed.channels;
-      if (!d.history) d.history = {};
-
-      Object.keys(d.templates).forEach((k, i) => {
-        const t = d.templates[k];
-        if (!t.id) t.id = k;
-        if (typeof t.order !== 'number') t.order = i;
-        t.segments = toArray(t.segments).map(s => ({
-          id: s.id || uid('seg'),
-          name: s.name || '未命名環節',
-          duration: Math.max(1, parseInt(s.duration, 10) || 60)
-        }));
-      });
-
-      Object.keys(d.channels).forEach((chId, ci) => {
-        const ch = d.channels[chId];
-        if (!ch.id) ch.id = chId;
-        if (typeof ch.order !== 'number') ch.order = ci;
-        if (!ch.sessions || Object.keys(ch.sessions).length === 0) {
-          const firstTpl = getSortedTemplates(d)[0];
-          const s = createSessionObj(uid('sess'), ch.name + ' 場次', '09:30', 0, firstTpl ? firstTpl.segments : []);
-          ch.sessions = { [s.id]: s };
-          ch.activeSessionId = s.id;
+      const out = {};
+      Object.keys(val).forEach(k => {
+        const v = val[k];
+        if (v !== undefined) {
+          out[k] = sanitizeForFirebase(v);
         }
-        Object.keys(ch.sessions).forEach((sId, si) => {
-          const sess = ch.sessions[sId];
-          if (!sess.id) sess.id = sId;
-          if (typeof sess.order !== 'number') sess.order = si;
-          if (!sess.status) sess.status = 'READY';
-          if (typeof sess.currentSegmentIndex !== 'number') sess.currentSegmentIndex = 0;
-          sess.segments = toArray(sess.segments).map(seg => {
-            const dur = Math.max(1, parseInt(seg.duration, 10) || 60);
-            return {
-              id: seg.id || uid('seg'),
-              name: seg.name || '未命名環節',
-              duration: dur,
-              elapsedMs: Math.max(0, Number(seg.elapsedMs) || 0),
-              remainingMs: seg.remainingMs === undefined || seg.remainingMs === null ? dur * 1000 : Math.max(0, Number(seg.remainingMs) || 0),
-              actualStartTime: seg.actualStartTime || null,
-              actualEndTime: seg.actualEndTime || null,
-              adjustmentsSec: Number(seg.adjustmentsSec) || 0,
-              switchedEarly: Boolean(seg.switchedEarly)
-            };
+      });
+      return out;
+    }
+
+    function normalizeSettings(rawSettings, fallbackSettings) {
+      const fb = fallbackSettings || { consolePin: '0000', warnThresholdSec: 30, dangerThresholdSec: 10, updatedAt: Date.now(), updatedBy: CLIENT_ID };
+      const st = Object.assign({}, fb, rawSettings || {});
+      if (typeof st.consolePin !== 'string' || !/^\d{4}$/.test(st.consolePin)) st.consolePin = '0000';
+      st.warnThresholdSec = (typeof st.warnThresholdSec === 'number' && Number.isFinite(st.warnThresholdSec)) ? st.warnThresholdSec : 30;
+      st.dangerThresholdSec = (typeof st.dangerThresholdSec === 'number' && Number.isFinite(st.dangerThresholdSec)) ? st.dangerThresholdSec : 10;
+      st.updatedAt = (typeof st.updatedAt === 'number' && Number.isFinite(st.updatedAt)) ? st.updatedAt : Date.now();
+      st.updatedBy = typeof st.updatedBy === 'string' ? st.updatedBy : CLIENT_ID;
+      return st;
+    }
+
+    function normalizeTemplates(rawTemplates, fallbackTemplates) {
+      const src = (rawTemplates && Object.keys(rawTemplates).length > 0) ? rawTemplates : fallbackTemplates;
+      const out = {};
+      Object.keys(src || {}).forEach((k, i) => {
+        const t = src[k];
+        if (!t) return;
+        const id = t.id || k;
+        out[id] = {
+          id: id,
+          name: t.name || '未命名範本',
+          order: typeof t.order === 'number' ? t.order : i,
+          segments: toArray(t.segments).map(s => ({
+            id: s.id || uid('seg'),
+            name: s.name || '未命名環節',
+            duration: Math.max(1, parseInt(s.duration, 10) || 60)
+          }))
+        };
+      });
+      return out;
+    }
+
+    function normalizeSessionObj(rawSess, sId, si) {
+      const sess = Object.assign({}, rawSess || {});
+      sess.id = sess.id || sId;
+      sess.name = sess.name || '未命名場次';
+      sess.scheduledStart = sess.scheduledStart || '09:30';
+      sess.order = typeof sess.order === 'number' ? sess.order : si;
+      sess.status = sess.status || 'READY';
+      sess.currentSegmentIndex = typeof sess.currentSegmentIndex === 'number' ? sess.currentSegmentIndex : 0;
+      sess.runStartTimestamp = (typeof sess.runStartTimestamp === 'number' && Number.isFinite(sess.runStartTimestamp)) ? sess.runStartTimestamp : null;
+      sess.actualStartTime = (typeof sess.actualStartTime === 'number' && Number.isFinite(sess.actualStartTime)) ? sess.actualStartTime : null;
+      sess.actualEndTime = (typeof sess.actualEndTime === 'number' && Number.isFinite(sess.actualEndTime)) ? sess.actualEndTime : null;
+      sess.updatedAt = (typeof sess.updatedAt === 'number' && Number.isFinite(sess.updatedAt)) ? sess.updatedAt : Date.now();
+      sess.updatedBy = typeof sess.updatedBy === 'string' ? sess.updatedBy : CLIENT_ID;
+      sess.segments = toArray(sess.segments).map(seg => {
+        const dur = Math.max(1, parseInt(seg.duration, 10) || 60);
+        return {
+          id: seg.id || uid('seg'),
+          name: seg.name || '未命名環節',
+          duration: dur,
+          elapsedMs: Math.max(0, Number(seg.elapsedMs) || 0),
+          remainingMs: (seg.remainingMs === undefined || seg.remainingMs === null) ? dur * 1000 : Math.max(0, Number(seg.remainingMs) || 0),
+          actualStartTime: (typeof seg.actualStartTime === 'number' && Number.isFinite(seg.actualStartTime)) ? seg.actualStartTime : null,
+          actualEndTime: (typeof seg.actualEndTime === 'number' && Number.isFinite(seg.actualEndTime)) ? seg.actualEndTime : null,
+          adjustmentsSec: Number(seg.adjustmentsSec) || 0,
+          switchedEarly: Boolean(seg.switchedEarly)
+        };
+      });
+      if (sess.segments.length === 0) {
+        sess.segments = makeSessionSegmentsFromTemplate([makeSeg('主日環節', 300)]);
+      }
+      if (sess.currentSegmentIndex >= sess.segments.length) {
+        sess.currentSegmentIndex = sess.segments.length - 1;
+      }
+      if (sess.currentSegmentIndex < 0) sess.currentSegmentIndex = 0;
+      return sess;
+    }
+
+    function normalizeChannels(rawChannels, templatesObj, fallbackChannels) {
+      const src = (rawChannels && Object.keys(rawChannels).length > 0) ? rawChannels : fallbackChannels;
+      const out = {};
+      Object.keys(src || {}).forEach((chId, ci) => {
+        const rawCh = src[chId];
+        if (!rawCh) return;
+        const id = rawCh.id || chId;
+        const ch = {
+          id: id,
+          name: rawCh.name || '未命名頻道',
+          order: typeof rawCh.order === 'number' ? rawCh.order : ci,
+          activeSessionId: rawCh.activeSessionId || '',
+          sessions: {}
+        };
+        if (!rawCh.sessions || Object.keys(rawCh.sessions).length === 0) {
+          const firstTpl = toArray(templatesObj).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))[0];
+          const s = createSessionObj(uid('sess'), ch.name + ' 場次', '09:30', 0, firstTpl ? firstTpl.segments : []);
+          ch.sessions[s.id] = s;
+          ch.activeSessionId = s.id;
+        } else {
+          Object.keys(rawCh.sessions).forEach((sId, si) => {
+            if (!rawCh.sessions[sId]) return;
+            const normSess = normalizeSessionObj(rawCh.sessions[sId], sId, si);
+            ch.sessions[normSess.id] = normSess;
           });
-          if (sess.segments.length === 0) {
-            sess.segments = makeSessionSegmentsFromTemplate([makeSeg('主日環節', 300)]);
-          }
-          if (sess.currentSegmentIndex >= sess.segments.length) {
-            sess.currentSegmentIndex = sess.segments.length - 1;
-          }
-          if (sess.currentSegmentIndex < 0) sess.currentSegmentIndex = 0;
-        });
+        }
         if (!ch.activeSessionId || !ch.sessions[ch.activeSessionId]) {
           const sortedSess = getSortedSessions(ch);
-          ch.activeSessionId = sortedSess[0].id;
+          if (sortedSess[0]) ch.activeSessionId = sortedSess[0].id;
         }
+        out[id] = ch;
       });
+      return out;
+    }
 
+    function normalizeData(raw) {
+      const seed = buildInitialSeedData();
+      const d = raw ? Object.assign({}, raw) : seed;
+      d.meta = d.meta || seed.meta;
+      d.settings = normalizeSettings(d.settings, seed.settings);
+      d.templates = normalizeTemplates(d.templates, seed.templates);
+      d.channels = normalizeChannels(d.channels, d.templates, seed.channels);
+      d.history = (d.history && typeof d.history === 'object') ? d.history : {};
       return d;
     }
 
@@ -2364,16 +2425,16 @@
       if (!session) return null;
       const segs = session.segments.map(s => ({
         ...s,
-        liveElapsedMs: s.elapsedMs,
-        liveRemainingMs: s.remainingMs,
-        liveActualStartTime: s.actualStartTime,
-        liveActualEndTime: s.actualEndTime
+        liveElapsedMs: Math.max(0, Number(s.elapsedMs) || 0),
+        liveRemainingMs: (s.remainingMs === undefined || s.remainingMs === null) ? (s.duration * 1000) : Math.max(0, Number(s.remainingMs) || 0),
+        liveActualStartTime: s.actualStartTime ?? null,
+        liveActualEndTime: s.actualEndTime ?? null
       }));
 
-      let liveStatus = session.status;
+      let liveStatus = session.status || 'READY';
       let liveIdx = Math.min(Math.max(0, session.currentSegmentIndex || 0), segs.length - 1);
-      let liveRunStart = session.runStartTimestamp;
-      let liveActualEnd = session.actualEndTime;
+      let liveRunStart = session.runStartTimestamp ?? null;
+      let liveActualEnd = session.actualEndTime ?? null;
       let transitioned = false;
 
       if (liveStatus === 'RUNNING' && liveRunStart != null) {
@@ -2491,21 +2552,22 @@
      */
     function settleSessionAt(session, T) {
       const live = computeLiveSession(session, T);
-      const clone = JSON.parse(JSON.stringify(session));
+      const clone = normalizeSessionObj(JSON.parse(JSON.stringify(session)), session.id, session.order || 0);
       clone.status = live.status;
       clone.currentSegmentIndex = live.currentSegmentIndex;
       clone.runStartTimestamp = live.status === 'RUNNING' ? T : null;
-      clone.actualEndTime = live.actualEndTime;
+      clone.actualStartTime = live.actualStartTime ?? null;
+      clone.actualEndTime = live.actualEndTime ?? null;
       clone.segments = live.segments.map(s => ({
         id: s.id,
         name: s.name,
         duration: s.duration,
-        elapsedMs: Math.round(s.liveElapsedMs),
-        remainingMs: Math.round(s.liveRemainingMs),
-        actualStartTime: s.liveActualStartTime,
-        actualEndTime: s.liveActualEndTime,
-        adjustmentsSec: s.adjustmentsSec,
-        switchedEarly: s.switchedEarly
+        elapsedMs: Math.round(s.liveElapsedMs || 0),
+        remainingMs: Math.round(s.liveRemainingMs || 0),
+        actualStartTime: s.liveActualStartTime ?? null,
+        actualEndTime: s.liveActualEndTime ?? null,
+        adjustmentsSec: Number(s.adjustmentsSec) || 0,
+        switchedEarly: Boolean(s.switchedEarly)
       }));
       clone.updatedAt = T;
       clone.updatedBy = CLIENT_ID;
@@ -2540,27 +2602,58 @@
           updateSyncIndicator();
         });
 
-        // Main data listener (avoid write loops: never write inside unless uninitialized)
         const rootRef = appState.db.ref(ROOT_PATH);
-        rootRef.on('value', snap => {
-          const val = snap.val();
-          if (!val || !val.meta || !val.meta.initialized) {
-            // Atomically initialize cloud DB once with seed data
-            const seed = buildInitialSeedData();
-            appState.data = seed;
-            saveCachedData(seed);
+
+        // One-time check to atomically seed cloud DB if uninitialized
+        rootRef.child('meta/initialized').once('value').then(snap => {
+          if (!snap.val()) {
+            const seed = sanitizeForFirebase(buildInitialSeedData());
             rootRef.transaction(cur => {
               if (cur && cur.meta && cur.meta.initialized) return;
               return seed;
-            }).catch(() => {});
-            renderStructure(true);
-            return;
+            }).catch(err => {
+              console.error('Firebase seed transaction error:', err);
+            });
           }
+        }).catch(err => {
+          console.error('Firebase meta check error:', err);
+        });
 
-          appState.data = normalizeData(val);
+        // Listen to each data domain independently (strictly decoupled from /presence!)
+        const onReadErr = err => {
+          console.error('Firebase listen error:', err);
+          appState.connected = false;
+          updateSyncIndicator();
+        };
+
+        rootRef.child('settings').on('value', snap => {
+          const val = snap.val();
+          if (!val) return;
+          appState.data.settings = normalizeSettings(val, appState.data.settings);
+          saveCachedData(appState.data);
+          if (appState.role === 'console' && appState.activeTab === 'settings') {
+            renderSettingsUI();
+          }
+          tick();
+        }, onReadErr);
+
+        rootRef.child('templates').on('value', snap => {
+          const val = snap.val();
+          if (!val) return;
+          appState.data.templates = normalizeTemplates(val, appState.data.templates);
+          saveCachedData(appState.data);
+          if (appState.role === 'console' && appState.activeTab === 'editor' && !appState.editorDirty) {
+            if (appState.editorSubMode === 'templates') loadTemplateIntoEditor(appState.editingTemplateId);
+            else renderEditorUI();
+          }
+        }, onReadErr);
+
+        rootRef.child('channels').on('value', snap => {
+          const val = snap.val();
+          if (!val) return;
+          appState.data.channels = normalizeChannels(val, appState.data.templates, appState.data.channels);
           saveCachedData(appState.data);
 
-          // Ensure currentChannelId exists
           if (!appState.data.channels[appState.currentChannelId]) {
             const first = getSortedChannels()[0];
             if (first) {
@@ -2573,11 +2666,15 @@
 
           renderStructure(false);
           tick();
-        }, err => {
-          console.error('Firebase listen error:', err);
-          appState.connected = false;
-          updateSyncIndicator();
-        });
+        }, onReadErr);
+
+        rootRef.child('history').on('value', snap => {
+          appState.data.history = snap.val() || {};
+          saveCachedData(appState.data);
+          if (appState.role === 'console' && appState.activeTab === 'history') {
+            renderHistoryTable();
+          }
+        }, onReadErr);
 
         listenChannelPresence();
       } catch (e) {
@@ -2618,11 +2715,11 @@
       appState.activePresenceChannelId = chId;
 
       ref.onDisconnect().remove().then(() => {
-        ref.set({
+        ref.set(sanitizeForFirebase({
           role: appState.role,
           joinedAt: nowMs(),
           updatedAt: nowMs()
-        }).catch(() => {});
+        })).catch(() => {});
       }).catch(() => {});
     }
 
@@ -2656,18 +2753,29 @@
 
     function writePath(relPath, value) {
       saveCachedData(appState.data);
-      if (appState.fbReady) {
-        return appState.db.ref(ROOT_PATH + '/' + relPath).set(value).catch(err => {
+      if (!appState.fbReady) return Promise.resolve();
+      try {
+        const payload = value === null ? null : sanitizeForFirebase(value);
+        return appState.db.ref(ROOT_PATH + '/' + relPath).set(payload).catch(err => {
           console.error('Firebase write failed:', relPath, err);
-          showToast('目前離線，變更已暫存本機並待連線同步', 'warn');
+          const detail = (err && (err.code || err.message)) ? String(err.code || err.message) : '';
+          if (detail.indexOf('PERMISSION_DENIED') !== -1) {
+            showToast('雲端規則拒絕寫入（PERMISSION_DENIED），請檢查 Firebase Rules', 'error');
+          } else {
+            showToast('目前離線或同步失敗，變更已暫存本機', 'warn');
+          }
         });
+      } catch (syncErr) {
+        console.error('Firebase sync write exception:', relPath, syncErr);
+        showToast('同步寫入發生錯誤：' + (syncErr && syncErr.message ? syncErr.message : '未知錯誤'), 'error');
+        return Promise.resolve();
       }
-      return Promise.resolve();
     }
 
     function writeSession(channelId, sessionObj) {
-      appState.data.channels[channelId].sessions[sessionObj.id] = sessionObj;
-      return writePath('channels/' + channelId + '/sessions/' + sessionObj.id, sessionObj);
+      const norm = normalizeSessionObj(sessionObj, sessionObj.id, sessionObj.order || 0);
+      appState.data.channels[channelId].sessions[norm.id] = norm;
+      return writePath('channels/' + channelId + '/sessions/' + norm.id, norm);
     }
 
     function writeActiveSessionId(channelId, sessionId) {
@@ -3787,7 +3895,7 @@
                   localStorage.setItem(LS_CHANNEL_KEY, 'ch_regular');
                   saveCachedData(seed);
                   if (appState.fbReady) {
-                    appState.db.ref(ROOT_PATH).set(seed).catch(() => {});
+                    appState.db.ref(ROOT_PATH).set(sanitizeForFirebase(seed)).catch(err => { console.error('Reset failed:', err); showToast('重設雲端資料失敗', 'error'); });
                   }
                   closeModal();
                   registerPresence();
@@ -4635,11 +4743,11 @@
               'btn-warning',
               () => {
                 const normalized = normalizeData(parsed);
-                normalized.meta = { initialized: true, version: '2.0', updatedAt: nowMs() };
+                normalized.meta = { initialized: true, version: '2.1', updatedAt: nowMs() };
                 appState.data = normalized;
                 saveCachedData(normalized);
                 if (appState.fbReady) {
-                  appState.db.ref(ROOT_PATH).set(normalized).catch(() => {});
+                  appState.db.ref(ROOT_PATH).set(sanitizeForFirebase(normalized)).catch(err => { console.error('Import failed:', err); showToast('匯入雲端失敗', 'error'); });
                 }
                 renderStructure(true);
                 renderSettingsUI();
