@@ -577,6 +577,55 @@
     .status-PAUSED { background: var(--amber-soft); color: #fbbf24; }
     .status-FINISHED { background: var(--primary-soft); color: #93c5fd; }
     .status-ARCHIVED { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; }
+    .status-OVERTIME { background: var(--red-soft); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.5); }
+
+    .mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      line-height: 1.3;
+    }
+    .mode-pill.mode-auto {
+      background: var(--primary-soft);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      color: #93c5fd;
+    }
+    .mode-pill.mode-overtime {
+      background: var(--amber-soft);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: #fde68a;
+    }
+    button.mode-pill {
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+    button.mode-pill:hover:not(:disabled) {
+      filter: brightness(1.12);
+    }
+    .tl-mode-btn {
+      padding: 2px 8px;
+      font-size: 11px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .tl-mode-tag {
+      padding: 2px 7px;
+      font-size: 11px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .seg-mode-btn {
+      min-height: 36px;
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
 
     .overtime-val {
       color: #f87171 !important;
@@ -1480,6 +1529,11 @@
         min-height: 42px;
         font-size: 16px;
       }
+      .seg-mode-btn {
+        min-height: 42px;
+        padding: 6px 12px;
+        font-size: 13px;
+      }
     }
   </style>
 </head>
@@ -1489,7 +1543,7 @@
     <div class="header-inner">
       <div class="brand-group">
         <div class="brand-title">
-          <h1>The Hope｜Sunday Service Countdown <span class="brand-badge">v2.1</span></h1>
+          <h1>The Hope｜Sunday Service Countdown <span class="brand-badge">v2.2</span></h1>
           <span class="brand-sub">台中分部主日流程跨裝置同步控制台</span>
         </div>
         <div class="channel-select-wrap">
@@ -1540,6 +1594,7 @@
             <div class="viewer-session-pill">
               <span id="viewerChannelSession">--</span>
               <span class="status-badge status-READY" id="viewerStatusBadge">尚未開始</span>
+              <span class="mode-pill mode-auto" id="viewerModeBadge" style="font-size:11px;padding:2px 8px;">自動跳轉</span>
             </div>
             <button id="btnViewerToggleTimeline" class="viewer-corner-btn" type="button">顯示流程時間軸</button>
           </div>
@@ -1632,7 +1687,10 @@
             <div class="hero-card" id="heroCard">
               <div class="hero-top">
                 <span class="hero-seg-index tabular" id="heroSegIndex">環節 0 / 0</span>
-                <span class="status-badge status-READY" id="heroStatusBadge">尚未開始</span>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <button id="btnToggleCurAuto" class="mode-pill mode-auto" type="button" title="點擊切換此環節到期時自動跳轉或允許超時">⚡ 到期：自動跳轉</button>
+                  <span class="status-badge status-READY" id="heroStatusBadge">尚未開始</span>
+                </div>
               </div>
               <div class="hero-seg-name" id="heroSegName">--</div>
               <div class="hero-timer tabular" id="heroCountdown">00:00</div>
@@ -1701,7 +1759,7 @@
           <div class="card">
             <div class="card-header">
               <h3 class="card-title">完整流程時間軸</h3>
-              <span style="font-size:12px;color:var(--text-muted);">單擊環節直接切換（保留進度）</span>
+              <span style="font-size:12px;color:var(--text-muted);">單擊切換環節 · 點標籤切換自動跳／可超時</span>
             </div>
             <div class="timeline-list" id="consoleTimelineList"></div>
           </div>
@@ -1735,7 +1793,11 @@
           </div>
           <div class="seg-editor-list" id="sessionSegEditorList"></div>
           <div class="toolbar-row" style="justify-content: space-between; margin-top: 14px;">
-            <button id="btnAddSessionSeg" type="button">＋ 新增環節</button>
+            <div class="toolbar-row">
+              <button id="btnAddSessionSeg" type="button">＋ 新增環節</button>
+              <button id="btnSessAllAuto" class="btn-sm" type="button">全設自動跳轉</button>
+              <button id="btnSessAllOvertime" class="btn-sm" type="button">全設允許超時</button>
+            </div>
             <div class="toolbar-row">
               <button id="btnRevertSessionEd" type="button">還原</button>
               <button id="btnSaveSessionFlow" class="btn-primary" type="button">儲存本場流程</button>
@@ -1764,6 +1826,8 @@
             <div class="toolbar-row" style="justify-content: space-between; margin-top: 14px;">
               <div class="toolbar-row">
                 <button id="btnAddTplSeg" type="button">＋ 新增環節</button>
+                <button id="btnTplAllAuto" class="btn-sm" type="button">全設自動跳轉</button>
+                <button id="btnTplAllOvertime" class="btn-sm" type="button">全設允許超時</button>
                 <button id="btnDeleteTpl" class="btn-danger" type="button">刪除此範本</button>
               </div>
               <button id="btnSaveTpl" class="btn-primary" type="button">儲存範本</button>
@@ -1946,11 +2010,12 @@
       return (prefix || 'id') + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
     }
 
-    function makeSeg(name, durationSec) {
+    function makeSeg(name, durationSec, autoAdvance) {
       return {
         id: uid('seg'),
         name: String(name || '未命名環節'),
-        duration: Math.max(1, parseInt(durationSec, 10) || 60)
+        duration: Math.max(1, parseInt(durationSec, 10) || 60),
+        autoAdvance: autoAdvance === undefined ? true : Boolean(autoAdvance)
       };
     }
 
@@ -1959,6 +2024,7 @@
         id: s.id || uid('seg'),
         name: s.name || '未命名環節',
         duration: Math.max(1, parseInt(s.duration, 10) || 60),
+        autoAdvance: s.autoAdvance === undefined ? true : Boolean(s.autoAdvance),
         elapsedMs: 0,
         remainingMs: (Math.max(1, parseInt(s.duration, 10) || 60)) * 1000,
         actualStartTime: null,
@@ -2045,7 +2111,7 @@
       return {
         meta: {
           initialized: true,
-          version: '2.1',
+          version: '2.2',
           updatedAt: Date.now()
         },
         settings: {
@@ -2205,7 +2271,8 @@
           segments: toArray(t.segments).map(s => ({
             id: s.id || uid('seg'),
             name: s.name || '未命名環節',
-            duration: Math.max(1, parseInt(s.duration, 10) || 60)
+            duration: Math.max(1, parseInt(s.duration, 10) || 60),
+            autoAdvance: s.autoAdvance === undefined ? true : Boolean(s.autoAdvance)
           }))
         };
       });
@@ -2227,12 +2294,14 @@
       sess.updatedBy = typeof sess.updatedBy === 'string' ? sess.updatedBy : CLIENT_ID;
       sess.segments = toArray(sess.segments).map(seg => {
         const dur = Math.max(1, parseInt(seg.duration, 10) || 60);
+        const remNum = Number(seg.remainingMs);
         return {
           id: seg.id || uid('seg'),
           name: seg.name || '未命名環節',
           duration: dur,
+          autoAdvance: seg.autoAdvance === undefined ? true : Boolean(seg.autoAdvance),
           elapsedMs: Math.max(0, Number(seg.elapsedMs) || 0),
-          remainingMs: (seg.remainingMs === undefined || seg.remainingMs === null) ? dur * 1000 : Math.max(0, Number(seg.remainingMs) || 0),
+          remainingMs: (seg.remainingMs === undefined || seg.remainingMs === null || !Number.isFinite(remNum)) ? dur * 1000 : remNum,
           actualStartTime: (typeof seg.actualStartTime === 'number' && Number.isFinite(seg.actualStartTime)) ? seg.actualStartTime : null,
           actualEndTime: (typeof seg.actualEndTime === 'number' && Number.isFinite(seg.actualEndTime)) ? seg.actualEndTime : null,
           adjustmentsSec: Number(seg.adjustmentsSec) || 0,
@@ -2380,6 +2449,15 @@
       return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
     }
 
+    function formatSignedCountdownFromMs(ms) {
+      const val = Number(ms) || 0;
+      if (val > 0) return formatMMSSFromMs(val, true);
+      if (val === 0) return '00:00';
+      const overSec = Math.floor(Math.abs(val) / 1000);
+      if (overSec <= 0) return '00:00';
+      return '-' + formatMMSSFromSec(overSec);
+    }
+
     function formatMMSSFromSec(sec) {
       const safe = Math.max(0, Math.round(sec || 0));
       const mins = Math.floor(safe / 60);
@@ -2423,13 +2501,17 @@
      */
     function computeLiveSession(session, T) {
       if (!session) return null;
-      const segs = session.segments.map(s => ({
-        ...s,
-        liveElapsedMs: Math.max(0, Number(s.elapsedMs) || 0),
-        liveRemainingMs: (s.remainingMs === undefined || s.remainingMs === null) ? (s.duration * 1000) : Math.max(0, Number(s.remainingMs) || 0),
-        liveActualStartTime: s.actualStartTime ?? null,
-        liveActualEndTime: s.actualEndTime ?? null
-      }));
+      const segs = session.segments.map(s => {
+        const remNum = Number(s.remainingMs);
+        return {
+          ...s,
+          autoAdvance: s.autoAdvance === undefined ? true : Boolean(s.autoAdvance),
+          liveElapsedMs: Math.max(0, Number(s.elapsedMs) || 0),
+          liveRemainingMs: (s.remainingMs === undefined || s.remainingMs === null || !Number.isFinite(remNum)) ? (s.duration * 1000) : remNum,
+          liveActualStartTime: s.actualStartTime ?? null,
+          liveActualEndTime: s.actualEndTime ?? null
+        };
+      });
 
       let liveStatus = session.status || 'READY';
       let liveIdx = Math.min(Math.max(0, session.currentSegmentIndex || 0), segs.length - 1);
@@ -2453,13 +2535,20 @@
             liveIdx = idx;
             liveRunStart = cursorTime;
             break;
+          } else if (!cur.autoAdvance) {
+            // Overtime allowed: do NOT auto-advance; keep counting past zero into negative remainingMs
+            cur.liveRemainingMs = cur.liveRemainingMs - delta;
+            cur.liveElapsedMs = cur.liveElapsedMs + delta;
+            liveIdx = idx;
+            liveRunStart = cursorTime;
+            break;
           } else {
-            // Segment reaches 0 cleanly
-            const consumed = cur.liveRemainingMs;
+            // autoAdvance === true: segment reaches 0 and seamlessly advances to next segment
+            const consumed = Math.max(0, cur.liveRemainingMs);
             delta -= consumed;
             cursorTime += consumed;
             cur.liveElapsedMs += consumed;
-            cur.liveRemainingMs = 0;
+            if (cur.liveRemainingMs > 0) cur.liveRemainingMs = 0;
             cur.liveActualEndTime = cursorTime;
             transitioned = true;
 
@@ -2481,8 +2570,6 @@
               }
               if (delta === 0) break;
             } else {
-              // All subsequent segments finished! Check if any earlier segment still has time?
-              // Standard flow finishes when reaching the end of remaining forward segments.
               liveStatus = 'FINISHED';
               liveRunStart = null;
               liveActualEnd = cursorTime;
@@ -2498,7 +2585,7 @@
       segs.forEach(s => {
         totalPlannedMs += s.duration * 1000;
         totalElapsedMs += s.liveElapsedMs;
-        totalRemainingMs += s.liveRemainingMs;
+        totalRemainingMs += Math.max(0, s.liveRemainingMs);
       });
 
       const denom = totalElapsedMs + totalRemainingMs;
@@ -2562,6 +2649,7 @@
         id: s.id,
         name: s.name,
         duration: s.duration,
+        autoAdvance: s.autoAdvance === undefined ? true : Boolean(s.autoAdvance),
         elapsedMs: Math.round(s.liveElapsedMs || 0),
         remainingMs: Math.round(s.liveRemainingMs || 0),
         actualStartTime: s.liveActualStartTime ?? null,
@@ -2815,8 +2903,8 @@
       } else {
         // Start or Resume
         let idx = settled.currentSegmentIndex;
-        if (settled.segments[idx].remainingMs <= 0) {
-          // Find next segment with remaining time
+        if (settled.segments[idx].remainingMs <= 0 && settled.segments[idx].autoAdvance) {
+          // Only skip if current segment is auto-advance; overtime-enabled segments can resume counting past zero
           let nextIdx = -1;
           for (let j = idx + 1; j < settled.segments.length; j++) {
             if (settled.segments[j].remainingMs > 0) { nextIdx = j; break; }
@@ -2891,6 +2979,40 @@
       tick();
     }
 
+    function handleToggleSegmentAutoAdvance(targetIdx) {
+      if (!requireConsole()) return;
+      const ch = getCurrentChannel();
+      const sess = getCurrentSession();
+      if (!ch || !sess) return;
+      if (sess.status === 'ARCHIVED') {
+        showToast('已封存場次無法變更設定', 'warn');
+        return;
+      }
+      if (targetIdx < 0 || targetIdx >= sess.segments.length) return;
+
+      const T = nowMs();
+      const settled = settleSessionAt(sess, T);
+      const seg = settled.segments[targetIdx];
+      if (!seg) return;
+
+      seg.autoAdvance = !seg.autoAdvance;
+
+      // If toggled ON while currently running and already <= 0, auto-advance immediately
+      if (settled.status === 'RUNNING' && targetIdx === settled.currentSegmentIndex && seg.autoAdvance && seg.remainingMs <= 0) {
+        const advanced = settleSessionAt(settled, T);
+        writeSession(ch.id, advanced);
+        renderStructure(true);
+        tick();
+        showToast('「' + seg.name + '」已改為自動跳轉，立即接續下一階段', 'success');
+        return;
+      }
+
+      writeSession(ch.id, settled);
+      renderStructure(false);
+      tick();
+      showToast('「' + seg.name + '」已設為：' + (seg.autoAdvance ? '到期自動跳轉' : '允許超時（不自動跳轉）'), 'success');
+    }
+
     function handleAdjustTime(deltaSec) {
       if (!requireConsole()) return;
       const ch = getCurrentChannel();
@@ -2921,10 +3043,11 @@
         }
       } else if (deltaMs < 0) {
         // Decrease remaining time:
-        // reduceMs = min(remainingMs, |Δ|);
+        // reduceMs = min(max(0, remainingMs), |Δ|);
         // if previously extended beyond D, deduct excess first, remainder added to elapsedMs
         const absDelta = -deltaMs;
-        const reduceMs = Math.min(seg.remainingMs, absDelta);
+        const posRem = Math.max(0, seg.remainingMs);
+        const reduceMs = Math.min(posRem, absDelta);
         if (reduceMs > 0) {
           const totalCurrentLen = seg.elapsedMs + seg.remainingMs;
           const excessMs = Math.max(0, totalCurrentLen - D);
@@ -2939,8 +3062,8 @@
 
       if (settled.status === 'RUNNING') {
         settled.runStartTimestamp = T;
-        // If adjustment reduced remainingMs to 0 while running, immediately settle auto-advance
-        if (seg.remainingMs <= 0) {
+        // If adjustment reduced remainingMs to 0 while running AND autoAdvance is on, immediately settle auto-advance
+        if (seg.remainingMs <= 0 && seg.autoAdvance) {
           const advanced = settleSessionAt(settled, T);
           writeSession(ch.id, advanced);
           renderStructure(true);
@@ -3111,7 +3234,7 @@
               name: s.name,
               plannedSec: s.duration,
               elapsedMs: s.elapsedMs,
-              remainingMs: s.remainingMs,
+              remainingMs: Math.max(0, s.remainingMs),
               adjustmentsSec: s.adjustmentsSec || 0,
               overtimeMs: overtimeMs,
               switchedEarly: Boolean(s.switchedEarly),
@@ -3261,7 +3384,8 @@
       appState.editorDraftSegments = sess.segments.map(s => ({
         id: s.id,
         name: s.name,
-        duration: s.duration
+        duration: s.duration,
+        autoAdvance: s.autoAdvance === undefined ? true : Boolean(s.autoAdvance)
       }));
       appState.editorDirty = false;
       renderEditorUI();
@@ -3276,7 +3400,8 @@
       appState.editorDraftSegments = tpl.segments.map(s => ({
         id: s.id || uid('seg'),
         name: s.name,
-        duration: s.duration
+        duration: s.duration,
+        autoAdvance: s.autoAdvance === undefined ? true : Boolean(s.autoAdvance)
       }));
       appState.editorDirty = false;
       renderEditorUI();
@@ -3309,6 +3434,9 @@
         totalSec += seg.duration;
         const mins = Math.floor(seg.duration / 60);
         const secs = seg.duration % 60;
+        const isAuto = seg.autoAdvance === undefined ? true : Boolean(seg.autoAdvance);
+        const modeCls = isAuto ? 'mode-pill mode-auto seg-mode-btn' : 'mode-pill mode-overtime seg-mode-btn';
+        const modeTxt = isAuto ? '⚡ 自動跳' : '⏱ 可超時';
         return (
           '<div class="seg-edit-row" data-ed-idx="' + idx + '">' +
             '<div class="seg-edit-top">' +
@@ -3320,6 +3448,7 @@
                 '<input data-ed-field="min" type="number" inputmode="numeric" min="0" value="' + mins + '"><span>分</span>' +
                 '<input data-ed-field="sec" type="number" inputmode="numeric" min="0" max="59" value="' + secs + '"><span>秒</span>' +
               '</div>' +
+              '<button data-ed-act="toggleAuto" class="' + modeCls + '" type="button" title="切換到期自動跳轉或允許超時">' + modeTxt + '</button>' +
               '<div class="seg-row-actions">' +
                 '<button data-ed-act="up" type="button" title="上移" ' + (idx === 0 ? 'disabled' : '') + '>↑</button>' +
                 '<button data-ed-act="down" type="button" title="下移" ' + (idx === appState.editorDraftSegments.length - 1 ? 'disabled' : '') + '>↓</button>' +
@@ -3395,20 +3524,24 @@
       const newSegs = appState.editorDraftSegments.map(d => {
         const dur = Math.max(1, parseInt(d.duration, 10) || 60);
         const prev = existingById[d.id];
+        const autoAdv = d.autoAdvance === undefined ? true : Boolean(d.autoAdvance);
         if (prev) {
           // Preserve elapsed time; recalculate remaining cleanly if duration changed
           const diffMs = (dur - prev.duration) * 1000;
+          const nextRem = prev.remainingMs + diffMs;
           return {
             ...prev,
             name: d.name.trim() || '未命名環節',
             duration: dur,
-            remainingMs: Math.max(0, prev.remainingMs + diffMs)
+            autoAdvance: autoAdv,
+            remainingMs: autoAdv ? Math.max(0, nextRem) : nextRem
           };
         }
         return {
           id: d.id || uid('seg'),
           name: d.name.trim() || '未命名環節',
           duration: dur,
+          autoAdvance: autoAdv,
           elapsedMs: 0,
           remainingMs: dur * 1000,
           actualStartTime: null,
@@ -3453,7 +3586,8 @@
         segments: appState.editorDraftSegments.map(d => ({
           id: d.id || uid('seg'),
           name: d.name.trim() || '未命名環節',
-          duration: Math.max(1, parseInt(d.duration, 10) || 60)
+          duration: Math.max(1, parseInt(d.duration, 10) || 60),
+          autoAdvance: d.autoAdvance === undefined ? true : Boolean(d.autoAdvance)
         }))
       };
       appState.data.templates[tplId] = tplObj;
@@ -3489,7 +3623,8 @@
               const segs = appState.editorDraftSegments.map(d => ({
                 id: uid('seg'),
                 name: d.name.trim() || '未命名環節',
-                duration: Math.max(1, parseInt(d.duration, 10) || 60)
+                duration: Math.max(1, parseInt(d.duration, 10) || 60),
+                autoAdvance: d.autoAdvance === undefined ? true : Boolean(d.autoAdvance)
               }));
               if (mode === '__new__') {
                 const name = document.getElementById('mNewTplName').value.trim();
@@ -4020,23 +4155,30 @@
     function buildTimelineSkeleton(containerId, session, interactive) {
       const el = document.getElementById(containerId);
       if (!el) return;
-      el.innerHTML = session.segments.map((seg, idx) => (
-        '<div class="timeline-item' + (interactive ? ' interactive' : '') + '" data-seg-idx="' + idx + '">' +
-          '<div class="tl-left">' +
-            '<span class="tl-idx tabular">' + (idx + 1) + '</span>' +
-            '<span class="tl-name">' + escapeHtml(seg.name) + '</span>' +
-          '</div>' +
-          '<div class="tl-right tabular">' +
-            '<span class="tl-rem" data-tl-rem="' + idx + '">00:00</span>' +
-            '<span class="tl-ratio">' +
-              '<span data-tl-elap="' + idx + '">00:00</span>' +
-              '<span>/</span>' +
-              '<span>' + formatMMSSFromSec(seg.duration) + '</span>' +
-              '<span class="overtime-badge hidden" data-tl-ot="' + idx + '">+00:00</span>' +
-            '</span>' +
-          '</div>' +
-        '</div>'
-      )).join('');
+      el.innerHTML = session.segments.map((seg, idx) => {
+        const isAuto = seg.autoAdvance === undefined ? true : Boolean(seg.autoAdvance);
+        const modeEl = interactive
+          ? '<button class="mode-pill tl-mode-btn ' + (isAuto ? 'mode-auto' : 'mode-overtime') + '" data-seg-toggle-auto="' + idx + '" data-tl-mode="' + idx + '" type="button" title="切換到期自動跳轉或允許超時">' + (isAuto ? '自動跳' : '可超時') + '</button>'
+          : '<span class="mode-pill tl-mode-tag ' + (isAuto ? 'mode-auto' : 'mode-overtime') + '" data-tl-mode="' + idx + '">' + (isAuto ? '自動跳' : '可超時') + '</span>';
+        return (
+          '<div class="timeline-item' + (interactive ? ' interactive' : '') + '" data-seg-idx="' + idx + '">' +
+            '<div class="tl-left">' +
+              '<span class="tl-idx tabular">' + (idx + 1) + '</span>' +
+              '<span class="tl-name">' + escapeHtml(seg.name) + '</span>' +
+              modeEl +
+            '</div>' +
+            '<div class="tl-right tabular">' +
+              '<span class="tl-rem" data-tl-rem="' + idx + '">00:00</span>' +
+              '<span class="tl-ratio">' +
+                '<span data-tl-elap="' + idx + '">00:00</span>' +
+                '<span>/</span>' +
+                '<span>' + formatMMSSFromSec(seg.duration) + '</span>' +
+                '<span class="overtime-badge hidden" data-tl-ot="' + idx + '">+00:00</span>' +
+              '</span>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
     }
 
     function updateTimelineLive(containerId, live) {
@@ -4047,23 +4189,35 @@
         const seg = live.segments[i];
         const row = items[i];
         const isCurrent = i === live.currentSegmentIndex;
-        const isDone = !isCurrent && seg.liveRemainingMs === 0 && seg.liveElapsedMs > 0;
+        const isDone = !isCurrent && seg.liveRemainingMs <= 0 && seg.liveElapsedMs > 0;
         row.classList.toggle('current', isCurrent);
         row.classList.toggle('done', isDone);
 
         const remEl = row.querySelector('[data-tl-rem]');
         const elapEl = row.querySelector('[data-tl-elap]');
         const otEl = row.querySelector('[data-tl-ot]');
+        const modeEl = row.querySelector('[data-tl-mode]');
 
-        if (remEl) remEl.textContent = formatMMSSFromMs(seg.liveRemainingMs, seg.liveRemainingMs > 0);
+        if (modeEl) {
+          const isAuto = seg.autoAdvance === undefined ? true : Boolean(seg.autoAdvance);
+          modeEl.textContent = isAuto ? '自動跳' : '可超時';
+          modeEl.classList.toggle('mode-auto', isAuto);
+          modeEl.classList.toggle('mode-overtime', !isAuto);
+        }
+
+        if (remEl) {
+          remEl.textContent = formatSignedCountdownFromMs(seg.liveRemainingMs);
+          remEl.classList.toggle('overtime-val', seg.liveRemainingMs <= -1000);
+        }
         if (elapEl) {
           elapEl.textContent = formatMMSSFromMs(seg.liveElapsedMs, false);
-          const isOver = seg.liveElapsedMs > seg.duration * 1000;
+          const overMs = seg.liveElapsedMs - seg.duration * 1000;
+          const isOver = overMs >= 1000;
           elapEl.classList.toggle('overtime-val', isOver);
           if (otEl) {
             otEl.classList.toggle('hidden', !isOver);
             if (isOver) {
-              otEl.textContent = '+' + formatMMSSFromMs(seg.liveElapsedMs - seg.duration * 1000, false);
+              otEl.textContent = '+' + formatMMSSFromMs(overMs, false);
             }
           }
         }
@@ -4109,11 +4263,16 @@
       }
 
       const cur = live.currentSeg;
-      const remStr = cur ? formatMMSSFromMs(cur.liveRemainingMs, cur.liveRemainingMs > 0) : '00:00';
+      const remStr = cur ? formatSignedCountdownFromMs(cur.liveRemainingMs) : '00:00';
       const elapStr = cur ? formatMMSSFromMs(cur.liveElapsedMs, false) : '00:00';
       const totalStr = cur ? formatMMSSFromSec(cur.duration) : '00:00';
-      const isOver = cur ? cur.liveElapsedMs > cur.duration * 1000 : false;
-      const otStr = isOver ? '+' + formatMMSSFromMs(cur.liveElapsedMs - cur.duration * 1000, false) : '';
+      const overMs = cur ? (cur.liveElapsedMs - cur.duration * 1000) : 0;
+      const isOver = overMs >= 1000;
+      const otStr = isOver ? '+' + formatMMSSFromMs(overMs, false) : '';
+      const isOvertimeRunning = Boolean(cur && live.status === 'RUNNING' && cur.liveRemainingMs <= -1000);
+      const dispStatusLabel = isOvertimeRunning ? '超時進行中' : statusLabel(live.status);
+      const dispStatusCls = isOvertimeRunning ? 'status-badge status-OVERTIME' : ('status-badge status-' + live.status);
+      const curAuto = cur ? (cur.autoAdvance === undefined ? true : Boolean(cur.autoAdvance)) : true;
       const nextStr = live.nextSeg
         ? (live.nextSeg.name + '（' + formatMMSSFromSec(live.nextSeg.duration) + '）')
         : '已為最後階段';
@@ -4129,8 +4288,13 @@
 
         document.getElementById('viewerChannelSession').textContent = ch.name + ' · ' + sess.name;
         const vBadge = document.getElementById('viewerStatusBadge');
-        vBadge.textContent = statusLabel(live.status);
-        vBadge.className = 'status-badge status-' + live.status;
+        vBadge.textContent = dispStatusLabel;
+        vBadge.className = dispStatusCls;
+        const vMode = document.getElementById('viewerModeBadge');
+        if (vMode) {
+          vMode.textContent = curAuto ? '自動跳轉' : '允許超時';
+          vMode.className = 'mode-pill ' + (curAuto ? 'mode-auto' : 'mode-overtime');
+        }
 
         document.getElementById('viewerSegName').textContent = cur ? cur.name : '--';
         document.getElementById('viewerCountdown').textContent = remStr;
@@ -4170,8 +4334,14 @@
 
         document.getElementById('heroSegIndex').textContent = '環節 ' + (live.currentSegmentIndex + 1) + ' / ' + live.segments.length;
         const hBadge = document.getElementById('heroStatusBadge');
-        hBadge.textContent = statusLabel(live.status);
-        hBadge.className = 'status-badge status-' + live.status;
+        hBadge.textContent = dispStatusLabel;
+        hBadge.className = dispStatusCls;
+        const btnCurAuto = document.getElementById('btnToggleCurAuto');
+        if (btnCurAuto) {
+          btnCurAuto.disabled = live.status === 'ARCHIVED';
+          btnCurAuto.textContent = curAuto ? '⚡ 到期：自動跳轉' : '⏱ 到期：允許超時';
+          btnCurAuto.className = 'mode-pill ' + (curAuto ? 'mode-auto' : 'mode-overtime');
+        }
 
         document.getElementById('heroSegName').textContent = cur ? cur.name : '--';
         document.getElementById('heroCountdown').textContent = remStr;
@@ -4218,8 +4388,8 @@
 
         document.getElementById('projChannelSession').textContent = ch.name + ' · ' + sess.name;
         const pBadge = document.getElementById('projStatusBadge');
-        pBadge.textContent = statusLabel(live.status);
-        pBadge.className = 'status-badge status-' + live.status;
+        pBadge.textContent = dispStatusLabel;
+        pBadge.className = dispStatusCls;
         document.getElementById('projSegName').textContent = cur ? cur.name : '--';
         document.getElementById('projCountdown').textContent = remStr;
         const pElap = document.getElementById('projElapsed');
@@ -4485,8 +4655,20 @@
         });
       });
 
-      // Console Timeline Delegation (click any segment to switch, preserving progress)
+      // Current segment auto-advance / overtime toggle button
+      document.getElementById('btnToggleCurAuto').addEventListener('click', () => {
+        const sess = getCurrentSession();
+        if (sess) handleToggleSegmentAutoAdvance(sess.currentSegmentIndex);
+      });
+
+      // Console Timeline Delegation (toggle badge OR click row to switch preserving progress)
       document.getElementById('consoleTimelineList').addEventListener('click', e => {
+        const toggleBtn = e.target.closest('[data-seg-toggle-auto]');
+        if (toggleBtn) {
+          e.stopPropagation();
+          handleToggleSegmentAutoAdvance(parseInt(toggleBtn.dataset.segToggleAuto, 10));
+          return;
+        }
         const item = e.target.closest('[data-seg-idx]');
         if (!item) return;
         handleSwitchSegment(parseInt(item.dataset.segIdx, 10));
@@ -4555,6 +4737,11 @@
             const tmp = appState.editorDraftSegments[idx + 1];
             appState.editorDraftSegments[idx + 1] = appState.editorDraftSegments[idx];
             appState.editorDraftSegments[idx] = tmp;
+          } else if (act === 'toggleAuto') {
+            const seg = appState.editorDraftSegments[idx];
+            if (seg) {
+              seg.autoAdvance = !(seg.autoAdvance === undefined ? true : Boolean(seg.autoAdvance));
+            }
           } else if (act === 'del') {
             if (appState.editorDraftSegments.length <= 1) {
               showToast('至少須保留一個環節', 'warn');
@@ -4569,9 +4756,21 @@
 
       // Session Editor Buttons
       document.getElementById('btnAddSessionSeg').addEventListener('click', () => {
-        appState.editorDraftSegments.push(makeSeg('新環節', 300));
+        appState.editorDraftSegments.push(makeSeg('新環節', 300, true));
         appState.editorDirty = true;
         renderEditorUI();
+      });
+      document.getElementById('btnSessAllAuto').addEventListener('click', () => {
+        appState.editorDraftSegments.forEach(s => { s.autoAdvance = true; });
+        appState.editorDirty = true;
+        renderEditorUI();
+        showToast('已將本場全部環節設為：自動跳轉（記得儲存）', 'success');
+      });
+      document.getElementById('btnSessAllOvertime').addEventListener('click', () => {
+        appState.editorDraftSegments.forEach(s => { s.autoAdvance = false; });
+        appState.editorDirty = true;
+        renderEditorUI();
+        showToast('已將本場全部環節設為：允許超時（記得儲存）', 'success');
       });
       document.getElementById('btnRevertSessionEd').addEventListener('click', loadSessionIntoEditor);
       document.getElementById('btnSaveSessionFlow').addEventListener('click', saveSessionFlowFromEditor);
@@ -4639,9 +4838,21 @@
       });
 
       document.getElementById('btnAddTplSeg').addEventListener('click', () => {
-        appState.editorDraftSegments.push(makeSeg('新環節', 300));
+        appState.editorDraftSegments.push(makeSeg('新環節', 300, true));
         appState.editorDirty = true;
         renderEditorUI();
+      });
+      document.getElementById('btnTplAllAuto').addEventListener('click', () => {
+        appState.editorDraftSegments.forEach(s => { s.autoAdvance = true; });
+        appState.editorDirty = true;
+        renderEditorUI();
+        showToast('已將範本全部環節設為：自動跳轉（記得儲存）', 'success');
+      });
+      document.getElementById('btnTplAllOvertime').addEventListener('click', () => {
+        appState.editorDraftSegments.forEach(s => { s.autoAdvance = false; });
+        appState.editorDirty = true;
+        renderEditorUI();
+        showToast('已將範本全部環節設為：允許超時（記得儲存）', 'success');
       });
       document.getElementById('btnSaveTpl').addEventListener('click', saveTemplateFromEditor);
       document.getElementById('btnDeleteTpl').addEventListener('click', () => {
@@ -4743,7 +4954,7 @@
               'btn-warning',
               () => {
                 const normalized = normalizeData(parsed);
-                normalized.meta = { initialized: true, version: '2.1', updatedAt: nowMs() };
+                normalized.meta = { initialized: true, version: '2.2', updatedAt: nowMs() };
                 appState.data = normalized;
                 saveCachedData(normalized);
                 if (appState.fbReady) {
