@@ -608,17 +608,80 @@
       filter: brightness(1.12);
     }
     .tl-mode-btn {
-      padding: 2px 8px;
-      font-size: 11px;
+      padding: 2px 7px;
+      font-size: 10px;
+      letter-spacing: 0.25px;
       border-radius: 999px;
       flex-shrink: 0;
     }
     .tl-mode-tag {
       padding: 2px 7px;
-      font-size: 11px;
+      font-size: 10px;
+      letter-spacing: 0.25px;
       border-radius: 999px;
       flex-shrink: 0;
     }
+    .autostart-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      border-radius: 12px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .autostart-bar.armed {
+      background: rgba(16, 185, 129, 0.11);
+      border-color: rgba(16, 185, 129, 0.55);
+    }
+    .autostart-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .autostart-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .autostart-bar.armed .autostart-label {
+      color: #6ee7b7;
+    }
+    .autostart-cd {
+      font-size: 13px;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+    .autostart-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .stage-autostart-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+      font-size: clamp(0.9rem, 1.8vw, 1.25rem);
+      font-weight: 700;
+    }
+
     .seg-mode-btn {
       min-height: 36px;
       padding: 6px 10px;
@@ -1543,7 +1606,7 @@
     <div class="header-inner">
       <div class="brand-group">
         <div class="brand-title">
-          <h1>The Hope｜Sunday Service Countdown <span class="brand-badge">v2.2</span></h1>
+          <h1>The Hope｜Sunday Service Countdown <span class="brand-badge">v2.3.1</span></h1>
           <span class="brand-sub">台中分部主日流程跨裝置同步控制台</span>
         </div>
         <div class="channel-select-wrap">
@@ -1594,7 +1657,7 @@
             <div class="viewer-session-pill">
               <span id="viewerChannelSession">--</span>
               <span class="status-badge status-READY" id="viewerStatusBadge">尚未開始</span>
-              <span class="mode-pill mode-auto" id="viewerModeBadge" style="font-size:11px;padding:2px 8px;">自動跳轉</span>
+              <span class="mode-pill mode-auto" id="viewerModeBadge" style="font-size:11px;padding:2px 8px;">AUTO ADVANCE</span>
             </div>
             <button id="btnViewerToggleTimeline" class="viewer-corner-btn" type="button">顯示流程時間軸</button>
           </div>
@@ -1610,6 +1673,7 @@
             <span>下一階段：</span>
             <strong id="viewerNextSeg">--</strong>
           </div>
+          <div class="stage-autostart-pill tabular hidden" id="viewerAutoStartPill">⏰ 將於 --:--:-- 自動開始</div>
         </div>
 
         <!-- Viewer Optional Timeline (local toggle only) -->
@@ -1684,11 +1748,22 @@
               <div class="progress-fill" id="sumProgressFill"></div>
             </div>
 
+            <div class="autostart-bar" id="autoStartBar">
+              <div class="autostart-info">
+                <span class="autostart-label" id="autoStartStatusText">⏰ 中原標準時間自動開始：未啟用（目標 09:30:00）</span>
+                <span class="autostart-cd tabular hidden" id="autoStartCountdownBadge">距開始 --:--</span>
+              </div>
+              <div class="autostart-actions">
+                <button id="btnConfigAutoStart" class="btn-sm" type="button">設定時間</button>
+                <button id="btnToggleAutoStart" class="btn-sm btn-primary" type="button">啟用自動開始</button>
+              </div>
+            </div>
+
             <div class="hero-card" id="heroCard">
               <div class="hero-top">
                 <span class="hero-seg-index tabular" id="heroSegIndex">環節 0 / 0</span>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <button id="btnToggleCurAuto" class="mode-pill mode-auto" type="button" title="點擊切換此環節到期時自動跳轉或允許超時">⚡ 到期：自動跳轉</button>
+                  <button id="btnToggleCurAuto" class="mode-pill mode-auto" type="button" title="點擊切換此環節到期時 AUTO ADVANCE 或 TIMEOUT ALLOWED">⚡ AUTO ADVANCE</button>
                   <span class="status-badge status-READY" id="heroStatusBadge">尚未開始</span>
                 </div>
               </div>
@@ -1759,7 +1834,7 @@
           <div class="card">
             <div class="card-header">
               <h3 class="card-title">完整流程時間軸</h3>
-              <span style="font-size:12px;color:var(--text-muted);">單擊切換環節 · 點標籤切換自動跳／可超時</span>
+              <span style="font-size:12px;color:var(--text-muted);">單擊切換環節 · 點標籤切換 AUTO ADVANCE／TIMEOUT ALLOWED</span>
             </div>
             <div class="timeline-list" id="consoleTimelineList"></div>
           </div>
@@ -1795,8 +1870,8 @@
           <div class="toolbar-row" style="justify-content: space-between; margin-top: 14px;">
             <div class="toolbar-row">
               <button id="btnAddSessionSeg" type="button">＋ 新增環節</button>
-              <button id="btnSessAllAuto" class="btn-sm" type="button">全設自動跳轉</button>
-              <button id="btnSessAllOvertime" class="btn-sm" type="button">全設允許超時</button>
+              <button id="btnSessAllAuto" class="btn-sm" type="button">全設 AUTO ADVANCE</button>
+              <button id="btnSessAllOvertime" class="btn-sm" type="button">全設 TIMEOUT ALLOWED</button>
             </div>
             <div class="toolbar-row">
               <button id="btnRevertSessionEd" type="button">還原</button>
@@ -1826,8 +1901,8 @@
             <div class="toolbar-row" style="justify-content: space-between; margin-top: 14px;">
               <div class="toolbar-row">
                 <button id="btnAddTplSeg" type="button">＋ 新增環節</button>
-                <button id="btnTplAllAuto" class="btn-sm" type="button">全設自動跳轉</button>
-                <button id="btnTplAllOvertime" class="btn-sm" type="button">全設允許超時</button>
+                <button id="btnTplAllAuto" class="btn-sm" type="button">全設 AUTO ADVANCE</button>
+                <button id="btnTplAllOvertime" class="btn-sm" type="button">全設 TIMEOUT ALLOWED</button>
                 <button id="btnDeleteTpl" class="btn-danger" type="button">刪除此範本</button>
               </div>
               <button id="btnSaveTpl" class="btn-primary" type="button">儲存範本</button>
@@ -1957,6 +2032,7 @@
         <span id="projTotal">00:00</span>
         <span class="overtime-badge hidden" id="projOvertime">+00:00</span>
       </div>
+      <div class="stage-autostart-pill tabular hidden" id="projAutoStartPill">⏰ 將於 --:--:-- 自動開始</div>
     </div>
 
     <div class="proj-footer">
@@ -2006,6 +2082,25 @@
     const CLIENT_ID = 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
 
     // ==================== 2. DEFAULT SEED DATA ====================
+    function normalizeHHMMSS(str, fallbackHHMM) {
+      const s = String(str || '').trim();
+      const m3 = s.match(/^(\d{1,2}):(\d{2}):(\d{2})$/);
+      if (m3) {
+        const h = Math.min(23, Math.max(0, parseInt(m3[1], 10)));
+        const m = Math.min(59, Math.max(0, parseInt(m3[2], 10)));
+        const sec = Math.min(59, Math.max(0, parseInt(m3[3], 10)));
+        return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+      }
+      const m2 = s.match(/^(\d{1,2}):(\d{2})$/);
+      if (m2) {
+        const h = Math.min(23, Math.max(0, parseInt(m2[1], 10)));
+        const m = Math.min(59, Math.max(0, parseInt(m2[2], 10)));
+        return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':00';
+      }
+      if (fallbackHHMM && fallbackHHMM !== str) return normalizeHHMMSS(fallbackHHMM, '09:30');
+      return '09:30:00';
+    }
+
     function uid(prefix) {
       return (prefix || 'id') + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
     }
@@ -2035,10 +2130,14 @@
     }
 
     function createSessionObj(id, name, scheduledStart, order, tplSegments) {
+      const sched = scheduledStart || '09:30';
       return {
         id: id || uid('sess'),
         name: name,
-        scheduledStart: scheduledStart || '09:30',
+        scheduledStart: sched,
+        autoStartEnabled: false,
+        autoStartTime: normalizeHHMMSS(sched, '09:30'),
+        autoStartTargetMs: null,
         order: order || 0,
         status: 'READY',
         currentSegmentIndex: 0,
@@ -2111,7 +2210,7 @@
       return {
         meta: {
           initialized: true,
-          version: '2.2',
+          version: '2.3.1',
           updatedAt: Date.now()
         },
         settings: {
@@ -2203,6 +2302,7 @@
       presenceListenerRef: null,
       lastStructKey: '',
       committingAutoAdvance: false,
+      committingAutoStart: false,
       data: loadCachedData()
     };
 
@@ -2284,6 +2384,9 @@
       sess.id = sess.id || sId;
       sess.name = sess.name || '未命名場次';
       sess.scheduledStart = sess.scheduledStart || '09:30';
+      sess.autoStartEnabled = Boolean(sess.autoStartEnabled);
+      sess.autoStartTime = normalizeHHMMSS(sess.autoStartTime, sess.scheduledStart);
+      sess.autoStartTargetMs = (typeof sess.autoStartTargetMs === 'number' && Number.isFinite(sess.autoStartTargetMs)) ? sess.autoStartTargetMs : null;
       sess.order = typeof sess.order === 'number' ? sess.order : si;
       sess.status = sess.status || 'READY';
       sess.currentSegmentIndex = typeof sess.currentSegmentIndex === 'number' ? sess.currentSegmentIndex : 0;
@@ -2472,6 +2575,43 @@
       const iso = dateStr + 'T' + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':00+08:00';
       const parsed = Date.parse(iso);
       return Number.isNaN(parsed) ? null : parsed;
+    }
+
+    function computeNextTaipeiTargetMs(hhmmss, refMs) {
+      const norm = normalizeHHMMSS(hhmmss, '09:30');
+      const ref = typeof refMs === 'number' ? refMs : nowMs();
+      const dateStr = formatTaipeiDateISO(ref);
+      const iso = dateStr + 'T' + norm + '+08:00';
+      let target = Date.parse(iso);
+      if (Number.isNaN(target)) return null;
+      if (target <= ref) {
+        // Taiwan (UTC+8) has no DST, so +86400000ms is always exact next day same CST clock time
+        target += 86400000;
+      }
+      return target;
+    }
+
+    function formatTaipeiTargetDayPrefix(targetMs, refMs) {
+      if (!targetMs) return '';
+      const ref = typeof refMs === 'number' ? refMs : nowMs();
+      const targetDay = formatTaipeiDateISO(targetMs);
+      const today = formatTaipeiDateISO(ref);
+      const tomorrow = formatTaipeiDateISO(ref + 86400000);
+      if (targetDay === today) return '今日';
+      if (targetDay === tomorrow) return '明日';
+      return targetDay.slice(5);
+    }
+
+    function formatCountdownLongFromMs(ms) {
+      const safe = Math.max(0, ms || 0);
+      const totalSec = Math.ceil(safe / 1000);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      if (hrs > 0) {
+        return String(hrs).padStart(2, '0') + ':' + String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+      }
+      return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
     }
 
     function statusLabel(status) {
@@ -2926,9 +3066,228 @@
         settled.status = 'RUNNING';
         settled.runStartTimestamp = T;
         settled.actualEndTime = null;
+        settled.autoStartEnabled = false;
+        settled.autoStartTargetMs = null;
         writeSession(ch.id, settled);
         renderStructure(true);
         tick();
+      }
+    }
+
+    function handleToggleAutoStart() {
+      if (!requireConsole()) return;
+      const ch = getCurrentChannel();
+      const sess = getCurrentSession();
+      if (!ch || !sess) return;
+      if (sess.status !== 'READY') {
+        showToast('僅「尚未開始」的場次可設定到點自動開始', 'warn');
+        return;
+      }
+
+      const T = nowMs();
+      const clone = normalizeSessionObj(JSON.parse(JSON.stringify(sess)), sess.id, sess.order || 0);
+
+      if (clone.autoStartEnabled) {
+        clone.autoStartEnabled = false;
+        clone.autoStartTargetMs = null;
+        clone.updatedAt = T;
+        clone.updatedBy = CLIENT_ID;
+        writeSession(ch.id, clone);
+        renderStructure(false);
+        tick();
+        showToast('已取消中原標準時間自動開始', 'success');
+      } else {
+        const timeStr = normalizeHHMMSS(clone.autoStartTime, clone.scheduledStart);
+        const targetMs = computeNextTaipeiTargetMs(timeStr, T);
+        clone.autoStartTime = timeStr;
+        clone.autoStartEnabled = true;
+        clone.autoStartTargetMs = targetMs;
+        clone.updatedAt = T;
+        clone.updatedBy = CLIENT_ID;
+        writeSession(ch.id, clone);
+        renderStructure(false);
+        tick();
+        const dayPrefix = formatTaipeiTargetDayPrefix(targetMs, T);
+        showToast('已啟用自動開始：' + dayPrefix + ' ' + timeStr + '（中原標準時間）', 'success');
+      }
+    }
+
+    function openAutoStartConfigModal() {
+      if (!requireConsole()) return;
+      const ch = getCurrentChannel();
+      const sess = getCurrentSession();
+      if (!ch || !sess) return;
+      if (sess.status !== 'READY') {
+        showToast('場次已開始或已封存，請先「重設本場」再設定自動開始時間', 'warn');
+        return;
+      }
+
+      const curTime = normalizeHHMMSS(sess.autoStartTime, sess.scheduledStart);
+      const parts = curTime.split(':').map(Number);
+      const schedNorm = normalizeHHMMSS(sess.scheduledStart, '09:30');
+
+      const bodyHtml =
+        '<p style="margin-top:0;">當台灣中原標準時間（UTC+8）到達以下時間時，將自動啟動「<strong>' + escapeHtml(sess.name) + '</strong>」流程倒數（若今日時間已過，將自動預約至明日同時段）。</p>' +
+        '<div class="form-field">' +
+          '<label>自動開始時間（24 小時制：時 : 分 : 秒）</label>' +
+          '<div class="inline-input-group">' +
+            '<input id="mAutoH" type="number" inputmode="numeric" min="0" max="23" value="' + String(parts[0]).padStart(2, '0') + '" placeholder="時">' +
+            '<span class="colon-sep">:</span>' +
+            '<input id="mAutoM" type="number" inputmode="numeric" min="0" max="59" value="' + String(parts[1]).padStart(2, '0') + '" placeholder="分">' +
+            '<span class="colon-sep">:</span>' +
+            '<input id="mAutoS" type="number" inputmode="numeric" min="0" max="59" value="' + String(parts[2]).padStart(2, '0') + '" placeholder="秒">' +
+          '</div>' +
+        '</div>' +
+        '<div class="toolbar-row" style="margin-bottom:10px;">' +
+          '<button id="btnAutoFillSched" class="btn-sm" type="button">帶入原定開始（' + escapeHtml(schedNorm) + '）</button>' +
+          '<button id="btnAutoFillTest30" class="btn-sm" type="button">測試：現在 +30 秒</button>' +
+        '</div>' +
+        '<div id="mAutoPreview" class="tabular" style="font-size:13px;color:#93c5fd;"></div>';
+
+      const applySave = (shouldEnable) => {
+        const h = Math.min(23, Math.max(0, parseInt(document.getElementById('mAutoH').value, 10) || 0));
+        const m = Math.min(59, Math.max(0, parseInt(document.getElementById('mAutoM').value, 10) || 0));
+        const s = Math.min(59, Math.max(0, parseInt(document.getElementById('mAutoS').value, 10) || 0));
+        const timeStr = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+        const T = nowMs();
+        const clone = normalizeSessionObj(JSON.parse(JSON.stringify(sess)), sess.id, sess.order || 0);
+        clone.autoStartTime = timeStr;
+        if (shouldEnable) {
+          clone.autoStartEnabled = true;
+          clone.autoStartTargetMs = computeNextTaipeiTargetMs(timeStr, T);
+        } else if (clone.autoStartEnabled) {
+          clone.autoStartTargetMs = computeNextTaipeiTargetMs(timeStr, T);
+        }
+        clone.updatedAt = T;
+        clone.updatedBy = CLIENT_ID;
+        writeSession(ch.id, clone);
+        closeModal();
+        renderStructure(false);
+        tick();
+        if (clone.autoStartEnabled) {
+          const dayPrefix = formatTaipeiTargetDayPrefix(clone.autoStartTargetMs, T);
+          showToast('已預約自動開始：' + dayPrefix + ' ' + timeStr, 'success');
+        } else {
+          showToast('已儲存自動開始時間：' + timeStr + '（尚未啟用）', 'success');
+        }
+      };
+
+      openCustomModal(
+        '設定中原標準時間自動開始',
+        bodyHtml,
+        [
+          { label: '取消', cls: '', onClick: closeModal },
+          { label: '僅儲存時間', cls: '', onClick: () => applySave(false) },
+          { label: '儲存並啟用', cls: 'btn-primary', onClick: () => applySave(true) }
+        ]
+      );
+
+      const updatePreview = () => {
+        const h = Math.min(23, Math.max(0, parseInt(document.getElementById('mAutoH').value, 10) || 0));
+        const m = Math.min(59, Math.max(0, parseInt(document.getElementById('mAutoM').value, 10) || 0));
+        const s = Math.min(59, Math.max(0, parseInt(document.getElementById('mAutoS').value, 10) || 0));
+        const str = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+        const T = nowMs();
+        const tgt = computeNextTaipeiTargetMs(str, T);
+        const dayP = formatTaipeiTargetDayPrefix(tgt, T);
+        const diff = formatCountdownLongFromMs(tgt - T);
+        const el = document.getElementById('mAutoPreview');
+        if (el) el.textContent = '預計觸發：' + dayP + ' ' + str + '（距現在 ' + diff + '）';
+      };
+
+      ['mAutoH', 'mAutoM', 'mAutoS'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updatePreview);
+      });
+
+      document.getElementById('btnAutoFillSched').addEventListener('click', () => {
+        const sp = schedNorm.split(':');
+        document.getElementById('mAutoH').value = sp[0];
+        document.getElementById('mAutoM').value = sp[1];
+        document.getElementById('mAutoS').value = sp[2];
+        updatePreview();
+      });
+
+      document.getElementById('btnAutoFillTest30').addEventListener('click', () => {
+        const targetStr = formatClockHHMMSS(nowMs() + 30000);
+        const sp = targetStr.split(':');
+        document.getElementById('mAutoH').value = sp[0];
+        document.getElementById('mAutoM').value = sp[1];
+        document.getElementById('mAutoS').value = sp[2];
+        updatePreview();
+      });
+
+      updatePreview();
+    }
+
+    function triggerScheduledAutoStart(ch, sess, T) {
+      if (appState.committingAutoStart) return;
+      appState.committingAutoStart = true;
+
+      const targetMs = sess.autoStartTargetMs;
+      // Guard against stale armed session from > 1 hour ago
+      if (T - targetMs > 3600000) {
+        const disarmed = normalizeSessionObj(JSON.parse(JSON.stringify(sess)), sess.id, sess.order || 0);
+        disarmed.autoStartEnabled = false;
+        disarmed.autoStartTargetMs = null;
+        disarmed.updatedAt = T;
+        disarmed.updatedBy = CLIENT_ID;
+        writeSession(ch.id, disarmed).finally(() => {
+          appState.committingAutoStart = false;
+          renderStructure(false);
+          tick();
+        });
+        showToast('預約自動開始時間已過期，已自動取消', 'warn');
+        return;
+      }
+
+      const startTs = targetMs;
+      const buildStarted = (baseSess) => {
+        const norm = normalizeSessionObj(JSON.parse(JSON.stringify(baseSess)), baseSess.id, baseSess.order || 0);
+        let idx = norm.currentSegmentIndex || 0;
+        if (norm.segments[idx] && norm.segments[idx].remainingMs <= 0 && norm.segments[idx].autoAdvance) {
+          const nextIdx = norm.segments.findIndex(s => s.remainingMs > 0);
+          if (nextIdx !== -1) idx = nextIdx;
+        }
+        norm.currentSegmentIndex = idx;
+        norm.status = 'RUNNING';
+        norm.actualStartTime = startTs;
+        norm.runStartTimestamp = startTs;
+        norm.actualEndTime = null;
+        if (norm.segments[idx]) norm.segments[idx].actualStartTime = startTs;
+        norm.autoStartEnabled = false;
+        norm.autoStartTargetMs = null;
+        norm.updatedAt = T;
+        norm.updatedBy = CLIENT_ID;
+        return sanitizeForFirebase(norm);
+      };
+
+      if (appState.fbReady && appState.connected) {
+        const ref = appState.db.ref(ROOT_PATH + '/channels/' + ch.id + '/sessions/' + sess.id);
+        ref.transaction(cur => {
+          if (!cur) return;
+          if (cur.status !== 'READY' || !cur.autoStartEnabled) return;
+          return buildStarted(cur);
+        }).then(res => {
+          if (res && res.committed) {
+            showToast('中原標準時間已到，自動開始流程倒數！', 'success');
+          }
+        }).catch(err => {
+          console.error('Auto-start transaction failed:', err);
+          // Fallback write
+          writeSession(ch.id, buildStarted(sess));
+        }).finally(() => {
+          appState.committingAutoStart = false;
+          renderStructure(true);
+          tick();
+        });
+      } else {
+        // Offline local auto-start
+        writeSession(ch.id, buildStarted(sess)).finally(() => {
+          appState.committingAutoStart = false;
+          renderStructure(true);
+          tick();
+        });
+        showToast('中原標準時間已到，已自動開始（離線續跑）', 'success');
       }
     }
 
@@ -3003,14 +3362,14 @@
         writeSession(ch.id, advanced);
         renderStructure(true);
         tick();
-        showToast('「' + seg.name + '」已改為自動跳轉，立即接續下一階段', 'success');
+        showToast('「' + seg.name + '」已改為 AUTO ADVANCE，立即接續下一階段', 'success');
         return;
       }
 
       writeSession(ch.id, settled);
       renderStructure(false);
       tick();
-      showToast('「' + seg.name + '」已設為：' + (seg.autoAdvance ? '到期自動跳轉' : '允許超時（不自動跳轉）'), 'success');
+      showToast('「' + seg.name + '」已設為：' + (seg.autoAdvance ? 'AUTO ADVANCE' : 'TIMEOUT ALLOWED'), 'success');
     }
 
     function handleAdjustTime(deltaSec) {
@@ -3173,6 +3532,8 @@
           clone.runStartTimestamp = null;
           clone.actualStartTime = null;
           clone.actualEndTime = null;
+          clone.autoStartEnabled = false;
+          clone.autoStartTargetMs = null;
           clone.segments = clone.segments.map(s => ({
             ...s,
             elapsedMs: 0,
@@ -3332,10 +3693,18 @@
               const name = document.getElementById('mEditSessName').value.trim();
               const sched = document.getElementById('mEditSessTime').value.trim() || '09:30';
               if (!name) { showToast('請輸入場次名稱', 'warn'); return; }
-              const clone = JSON.parse(JSON.stringify(sess));
+              const T = nowMs();
+              const clone = normalizeSessionObj(JSON.parse(JSON.stringify(sess)), sess.id, sess.order || 0);
+              const oldSchedNorm = normalizeHHMMSS(clone.scheduledStart, '09:30');
               clone.name = name;
               clone.scheduledStart = sched;
-              clone.updatedAt = nowMs();
+              if (!clone.autoStartTime || clone.autoStartTime === oldSchedNorm) {
+                clone.autoStartTime = normalizeHHMMSS(sched, '09:30');
+                if (clone.autoStartEnabled && clone.status === 'READY') {
+                  clone.autoStartTargetMs = computeNextTaipeiTargetMs(clone.autoStartTime, T);
+                }
+              }
+              clone.updatedAt = T;
               clone.updatedBy = CLIENT_ID;
               writeSession(ch.id, clone);
               closeModal();
@@ -3436,7 +3805,7 @@
         const secs = seg.duration % 60;
         const isAuto = seg.autoAdvance === undefined ? true : Boolean(seg.autoAdvance);
         const modeCls = isAuto ? 'mode-pill mode-auto seg-mode-btn' : 'mode-pill mode-overtime seg-mode-btn';
-        const modeTxt = isAuto ? '⚡ 自動跳' : '⏱ 可超時';
+        const modeTxt = isAuto ? '⚡ AUTO ADVANCE' : '⏱ TIMEOUT ALLOWED';
         return (
           '<div class="seg-edit-row" data-ed-idx="' + idx + '">' +
             '<div class="seg-edit-top">' +
@@ -3448,7 +3817,7 @@
                 '<input data-ed-field="min" type="number" inputmode="numeric" min="0" value="' + mins + '"><span>分</span>' +
                 '<input data-ed-field="sec" type="number" inputmode="numeric" min="0" max="59" value="' + secs + '"><span>秒</span>' +
               '</div>' +
-              '<button data-ed-act="toggleAuto" class="' + modeCls + '" type="button" title="切換到期自動跳轉或允許超時">' + modeTxt + '</button>' +
+              '<button data-ed-act="toggleAuto" class="' + modeCls + '" type="button" title="切換 AUTO ADVANCE 或 TIMEOUT ALLOWED">' + modeTxt + '</button>' +
               '<div class="seg-row-actions">' +
                 '<button data-ed-act="up" type="button" title="上移" ' + (idx === 0 ? 'disabled' : '') + '>↑</button>' +
                 '<button data-ed-act="down" type="button" title="下移" ' + (idx === appState.editorDraftSegments.length - 1 ? 'disabled' : '') + '>↓</button>' +
@@ -4158,8 +4527,8 @@
       el.innerHTML = session.segments.map((seg, idx) => {
         const isAuto = seg.autoAdvance === undefined ? true : Boolean(seg.autoAdvance);
         const modeEl = interactive
-          ? '<button class="mode-pill tl-mode-btn ' + (isAuto ? 'mode-auto' : 'mode-overtime') + '" data-seg-toggle-auto="' + idx + '" data-tl-mode="' + idx + '" type="button" title="切換到期自動跳轉或允許超時">' + (isAuto ? '自動跳' : '可超時') + '</button>'
-          : '<span class="mode-pill tl-mode-tag ' + (isAuto ? 'mode-auto' : 'mode-overtime') + '" data-tl-mode="' + idx + '">' + (isAuto ? '自動跳' : '可超時') + '</span>';
+          ? '<button class="mode-pill tl-mode-btn ' + (isAuto ? 'mode-auto' : 'mode-overtime') + '" data-seg-toggle-auto="' + idx + '" data-tl-mode="' + idx + '" type="button" title="切換 AUTO ADVANCE 或 TIMEOUT ALLOWED">' + (isAuto ? 'AUTO ADVANCE' : 'TIMEOUT ALLOWED') + '</button>'
+          : '<span class="mode-pill tl-mode-tag ' + (isAuto ? 'mode-auto' : 'mode-overtime') + '" data-tl-mode="' + idx + '">' + (isAuto ? 'AUTO ADVANCE' : 'TIMEOUT ALLOWED') + '</span>';
         return (
           '<div class="timeline-item' + (interactive ? ' interactive' : '') + '" data-seg-idx="' + idx + '">' +
             '<div class="tl-left">' +
@@ -4200,7 +4569,7 @@
 
         if (modeEl) {
           const isAuto = seg.autoAdvance === undefined ? true : Boolean(seg.autoAdvance);
-          modeEl.textContent = isAuto ? '自動跳' : '可超時';
+          modeEl.textContent = isAuto ? 'AUTO ADVANCE' : 'TIMEOUT ALLOWED';
           modeEl.classList.toggle('mode-auto', isAuto);
           modeEl.classList.toggle('mode-overtime', !isAuto);
         }
@@ -4252,6 +4621,11 @@
 
       const live = computeLiveSession(sess, T);
 
+      // Console triggers CST scheduled auto-start when target timestamp is reached
+      if (appState.role === 'console' && sess.status === 'READY' && sess.autoStartEnabled && sess.autoStartTargetMs && T >= sess.autoStartTargetMs) {
+        triggerScheduledAutoStart(ch, sess, T);
+      }
+
       // Console commits deterministic auto-advance / finish to Firebase once detected
       if (appState.role === 'console' && sess.status === 'RUNNING' && live.transitioned && !appState.committingAutoAdvance) {
         appState.committingAutoAdvance = true;
@@ -4279,6 +4653,13 @@
       const alertCls = cur ? getVisualAlertState(cur.liveRemainingMs, live.status) : '';
       const estEndStr = formatClockHHMMSS(live.estEndMs);
       const actualStartStr = formatClockHHMMSS(live.actualStartTime);
+      const isAutoArmed = Boolean(live.status === 'READY' && sess.autoStartEnabled && sess.autoStartTargetMs);
+      const autoTimeStr = normalizeHHMMSS(sess.autoStartTime, sess.scheduledStart);
+      const autoRemainMs = isAutoArmed ? Math.max(0, sess.autoStartTargetMs - T) : 0;
+      const autoDayPrefix = isAutoArmed ? formatTaipeiTargetDayPrefix(sess.autoStartTargetMs, T) : '';
+      const autoStageText = isAutoArmed
+        ? ('⏰ 將於 ' + autoDayPrefix + ' ' + autoTimeStr + ' 自動開始（倒數 ' + formatCountdownLongFromMs(autoRemainMs) + '）')
+        : '';
 
       // 2. Update Viewer UI
       if (appState.role === 'viewer') {
@@ -4292,7 +4673,7 @@
         vBadge.className = dispStatusCls;
         const vMode = document.getElementById('viewerModeBadge');
         if (vMode) {
-          vMode.textContent = curAuto ? '自動跳轉' : '允許超時';
+          vMode.textContent = curAuto ? 'AUTO ADVANCE' : 'TIMEOUT ALLOWED';
           vMode.className = 'mode-pill ' + (curAuto ? 'mode-auto' : 'mode-overtime');
         }
 
@@ -4306,6 +4687,11 @@
         vOt.classList.toggle('hidden', !isOver);
         if (isOver) vOt.textContent = otStr;
         document.getElementById('viewerNextSeg').textContent = nextStr;
+        const vAutoPill = document.getElementById('viewerAutoStartPill');
+        if (vAutoPill) {
+          vAutoPill.classList.toggle('hidden', !isAutoArmed);
+          if (isAutoArmed) vAutoPill.textContent = autoStageText;
+        }
 
         if (appState.viewerShowTimeline) {
           document.getElementById('viewerEstEnd').textContent = estEndStr;
@@ -4328,6 +4714,35 @@
         document.getElementById('sumProgressPct').textContent = live.progressPct + '%';
         document.getElementById('sumProgressFill').style.width = live.progressPct + '%';
 
+        const asBar = document.getElementById('autoStartBar');
+        const asTxt = document.getElementById('autoStartStatusText');
+        const asCd = document.getElementById('autoStartCountdownBadge');
+        const btnAsCfg = document.getElementById('btnConfigAutoStart');
+        const btnAsTog = document.getElementById('btnToggleAutoStart');
+        if (asBar && asTxt && asCd && btnAsCfg && btnAsTog) {
+          const canArm = live.status === 'READY';
+          asBar.classList.toggle('armed', isAutoArmed);
+          btnAsCfg.disabled = !canArm;
+          btnAsTog.disabled = !canArm;
+          if (isAutoArmed) {
+            asTxt.textContent = '⏰ 已預約自動開始：' + autoDayPrefix + ' ' + autoTimeStr + '（中原標準時間）';
+            asCd.textContent = '距開始 ' + formatCountdownLongFromMs(autoRemainMs);
+            asCd.classList.remove('hidden');
+            btnAsTog.textContent = '取消自動開始';
+            btnAsTog.className = 'btn-sm btn-danger';
+          } else if (canArm) {
+            asTxt.textContent = '⏰ 中原標準時間自動開始：未啟用（目標 ' + autoTimeStr + '）';
+            asCd.classList.add('hidden');
+            btnAsTog.textContent = '啟用自動開始';
+            btnAsTog.className = 'btn-sm btn-primary';
+          } else {
+            asTxt.textContent = '⏰ 到點自動開始（場次進行中或已結束，重設本場後可再預約）';
+            asCd.classList.add('hidden');
+            btnAsTog.textContent = '啟用自動開始';
+            btnAsTog.className = 'btn-sm';
+          }
+        }
+
         const hero = document.getElementById('heroCard');
         hero.classList.remove('state-warn', 'state-danger');
         if (alertCls) hero.classList.add(alertCls);
@@ -4339,7 +4754,7 @@
         const btnCurAuto = document.getElementById('btnToggleCurAuto');
         if (btnCurAuto) {
           btnCurAuto.disabled = live.status === 'ARCHIVED';
-          btnCurAuto.textContent = curAuto ? '⚡ 到期：自動跳轉' : '⏱ 到期：允許超時';
+          btnCurAuto.textContent = curAuto ? '⚡ AUTO ADVANCE' : '⏱ TIMEOUT ALLOWED';
           btnCurAuto.className = 'mode-pill ' + (curAuto ? 'mode-auto' : 'mode-overtime');
         }
 
@@ -4400,6 +4815,11 @@
         pOt.classList.toggle('hidden', !isOver);
         if (isOver) pOt.textContent = otStr;
         document.getElementById('projNextSeg').textContent = nextStr;
+        const pAutoPill = document.getElementById('projAutoStartPill');
+        if (pAutoPill) {
+          pAutoPill.classList.toggle('hidden', !isAutoArmed);
+          if (isAutoArmed) pAutoPill.textContent = autoStageText;
+        }
         document.getElementById('projEstEnd').textContent = estEndStr;
       }
     }
@@ -4613,6 +5033,15 @@
         if (sess) openEditSessionModal(sess.id);
       });
 
+      // CST Scheduled Auto-Start Controls
+      document.getElementById('btnToggleAutoStart').addEventListener('click', handleToggleAutoStart);
+      document.getElementById('btnConfigAutoStart').addEventListener('click', openAutoStartConfigModal);
+
+      // Catch up immediately when returning from background tab / locked screen
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) tick();
+      });
+
       // Transport Controls
       document.getElementById('btnStartPause').addEventListener('click', handleStartPause);
       document.getElementById('btnPrevSeg').addEventListener('click', () => {
@@ -4764,13 +5193,13 @@
         appState.editorDraftSegments.forEach(s => { s.autoAdvance = true; });
         appState.editorDirty = true;
         renderEditorUI();
-        showToast('已將本場全部環節設為：自動跳轉（記得儲存）', 'success');
+        showToast('已將本場全部環節設為：AUTO ADVANCE（記得儲存）', 'success');
       });
       document.getElementById('btnSessAllOvertime').addEventListener('click', () => {
         appState.editorDraftSegments.forEach(s => { s.autoAdvance = false; });
         appState.editorDirty = true;
         renderEditorUI();
-        showToast('已將本場全部環節設為：允許超時（記得儲存）', 'success');
+        showToast('已將本場全部環節設為：TIMEOUT ALLOWED（記得儲存）', 'success');
       });
       document.getElementById('btnRevertSessionEd').addEventListener('click', loadSessionIntoEditor);
       document.getElementById('btnSaveSessionFlow').addEventListener('click', saveSessionFlowFromEditor);
@@ -4846,13 +5275,13 @@
         appState.editorDraftSegments.forEach(s => { s.autoAdvance = true; });
         appState.editorDirty = true;
         renderEditorUI();
-        showToast('已將範本全部環節設為：自動跳轉（記得儲存）', 'success');
+        showToast('已將範本全部環節設為：AUTO ADVANCE（記得儲存）', 'success');
       });
       document.getElementById('btnTplAllOvertime').addEventListener('click', () => {
         appState.editorDraftSegments.forEach(s => { s.autoAdvance = false; });
         appState.editorDirty = true;
         renderEditorUI();
-        showToast('已將範本全部環節設為：允許超時（記得儲存）', 'success');
+        showToast('已將範本全部環節設為：TIMEOUT ALLOWED（記得儲存）', 'success');
       });
       document.getElementById('btnSaveTpl').addEventListener('click', saveTemplateFromEditor);
       document.getElementById('btnDeleteTpl').addEventListener('click', () => {
@@ -4954,7 +5383,7 @@
               'btn-warning',
               () => {
                 const normalized = normalizeData(parsed);
-                normalized.meta = { initialized: true, version: '2.2', updatedAt: nowMs() };
+                normalized.meta = { initialized: true, version: '2.3.1', updatedAt: nowMs() };
                 appState.data = normalized;
                 saveCachedData(normalized);
                 if (appState.fbReady) {
